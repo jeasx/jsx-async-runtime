@@ -31,7 +31,7 @@ jobs:
           git config user.name "Maik Jablonski"
           git config user.email "mail@jeasx.dev"
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm test
 
