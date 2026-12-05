@@ -687,15 +687,7 @@ declare global {
       offset?: number | string;
       opacity?: number | string;
       operator?:
-        | "over"
-        | "in"
-        | "out"
-        | "atop"
-        | "xor"
-        | "lighter"
-        | "arithmetic"
-        | "erode"
-        | "dilate";
+        "over" | "in" | "out" | "atop" | "xor" | "lighter" | "arithmetic" | "erode" | "dilate";
       order?: number | string;
       orient?: number | "auto" | "auto-start-reverse" | (string & {});
       /**@deprecated */
@@ -827,11 +819,7 @@ declare global {
       "v-mathematical"?: number | string;
       values?: string;
       "vector-effect"?:
-        | "none"
-        | "non-scaling-stroke"
-        | "non-scaling-size"
-        | "non-rotation"
-        | "fixed-position";
+        "none" | "non-scaling-stroke" | "non-scaling-size" | "non-rotation" | "fixed-position";
       /**@deprecated */
       version?: string;
       /**@deprecated */
