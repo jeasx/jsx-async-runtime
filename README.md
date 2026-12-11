@@ -24,6 +24,7 @@ Please have a look at the [CHANGELOG](./CHANGELOG.md) before upgrading your proj
 - [The `this` context](#the-this-context)
 - [Streaming](#streaming)
 - [Customizing rendering](#customizing-rendering)
+- [XML](#xml)
 - [API](#api)
 - [Example project](#example-project)
 
@@ -244,7 +245,7 @@ Attributes use their HTML names (`class`, `for`, `onclick`), not the React names
 | Value                                           | Renders as                                                    |
 | ----------------------------------------------- | ------------------------------------------------------------- |
 | `"text"`                                        | `name="text"` (escaped)                                       |
-| `true`                                          | `name`                                                        |
+| `true`                                          | `name` (`name=""` in [XML mode](#xml))                        |
 | `false`, `null`, `undefined`                    | nothing                                                       |
 | function or symbol                              | nothing                                                       |
 | element or `html()`, e.g. `title={<b />}`       | nothing                                                       |
@@ -262,7 +263,7 @@ The table applies to the attribute value itself. Values nested in an object or a
 
 Only a promise passed as the attribute value itself is awaited. A promise nested in an object or array attribute (e.g. `data-ids={[loadId()]}`) fails the render with a `TypeError`, so await it first.
 
-Void tags like `<br />`, `<img />` or `<meta />` render as a single tag without a closing tag, e.g. `<br>`. Their children are ignored, so `<br>text</br>` renders `<br>` instead of invalid HTML. Void tags are recognized in lowercase, uppercase and capitalized (`br`, `BR`, `Br`), but not in other mixed case like `bR`.
+Void tags like `<br />`, `<img />` or `<meta />` render as a single tag without a closing tag, e.g. `<br>`. Their children are ignored, so `<br>text</br>` renders `<br>` instead of invalid HTML. Void tags are recognized in lowercase, uppercase and capitalized (`br`, `BR`, `Br`), but not in other mixed case like `bR`. In [XML mode](#xml), there are no void tags.
 
 ## The `this` context
 
@@ -350,6 +351,49 @@ if (typeof jsxElement === "string") {
 
 This lets you patch markup you don't control (e.g. third-party components) or collect elements during rendering. The [example project](https://github.com/jeasx/jsx-async-runtime/tree/main/example) uses it to replace components for a custom theme and to merge all `<head>` elements into one.
 
+## XML
+
+Set `jsxXML: true` in the context to render XML, e.g. an RSS or Atom feed, a sitemap or a standalone SVG file:
+
+```jsx
+import { html, jsxToString } from "jsx-async-runtime";
+
+function Feed({ posts }) {
+  return (
+    <>
+      {html(`<?xml version="1.0" encoding="UTF-8"?>`)}
+      <rss version="2.0">
+        <channel>
+          <title>Blog</title>
+          <link>https://example.com/</link>
+          {posts.map((post) => (
+            <item>
+              <title>{post.title}</title>
+              <link>{post.url}</link>
+            </item>
+          ))}
+        </channel>
+      </rss>
+    </>
+  );
+}
+
+const xml = await jsxToString.call({ jsxXML: true }, <Feed posts={posts} />);
+```
+
+In XML mode, tags are rendered differently from HTML:
+
+- There are no void tags, so `<link>https://example.com/</link>` keeps its content. In HTML, `<link>` is a void tag, so its children are left out.
+- Tags without children are self-closed, e.g. `<link href="/feed" rel="self"/>`. A tag whose children render nothing (e.g. `{false}`) renders as `<entry></entry>`, which means the same in XML.
+- No newline is written after the start tag of `<pre>`, `<textarea>` and `<listing>`, since in XML it would be part of the content.
+- `true` attributes render as `name=""`, since XML has no attributes without a value. This is the value an HTML parser gives a bare `name`.
+
+Everything else works the same: text and attribute values are escaped (the entities used are valid in XML), and async components, streaming with `jsxToStream` and `this.jsxToString` overrides work as in HTML. Write the XML declaration, `CDATA` sections, comments and processing instructions with `html()`.
+
+The mode is read for every tag, so a component can also switch it on, e.g. a route that returns a feed: `this.jsxXML = true`. Like an override set by a component, it then applies to the tags rendered after it. Only `true` counts, and a value inherited from a polluted `Object.prototype` is ignored, so data parsed from JSON can't switch an HTML page to XML mode.
+
+Escaping doesn't remove characters that XML 1.0 doesn't allow at all, e.g. control characters like `\x0b` or `\x1b` that sometimes appear in user content, and an XML parser rejects a document that contains one. Remove them from untrusted text first, e.g. `text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "")`. In TypeScript, tags with an HTML name keep the attribute types of HTML, e.g. `<link>` in a feed.
+
 ## API
 
 | Export                                   | Description                                                                     |
@@ -367,6 +411,7 @@ Context properties read by the runtime:
 | Property      | Description                                                                                  |
 | ------------- | -------------------------------------------------------------------------------------------- |
 | `jsxToString` | Override for rendering nested elements. See [Customizing rendering](#customizing-rendering). |
+| `jsxXML`      | `true` renders tags as XML instead of HTML. See [XML](#xml).                                 |
 
 ## Example project
 

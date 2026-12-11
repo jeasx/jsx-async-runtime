@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.0 - Unreleased
+
+### New feature
+
+XML mode renders XML instead of HTML, e.g. for an RSS or Atom feed, a sitemap or a standalone SVG file. Switch it on with `jsxXML: true` in the context: `jsxToString.call({ jsxXML: true }, <Feed />)`. A component can also switch it on with `this.jsxXML = true`, which then applies to the tags rendered after it.
+
+In XML mode, there are no void tags, so `<link>https://example.com/</link>` in a feed keeps its content instead of rendering as `<link>`. Tags without children are self-closed (`<link href="/feed" rel="self"/>`), no newline is written after the start tag of `<pre>`, `<textarea>` and `<listing>`, and `true` attributes render as `name=""`. Escaping, `html()`, streaming and `this.jsxToString` overrides work as in HTML. Write the XML declaration and `CDATA` sections with `html()`. Escaping doesn't remove control characters that XML 1.0 doesn't allow (e.g. `\x0b` in user content), so remove them from untrusted text first. See the [README](./README.md#xml) for details.
+
+Only `true` switches XML mode on, and a `jsxXML` inherited from a polluted `Object.prototype` is ignored. Without `jsxXML: true` in the context, nothing changes.
+
 ## 3.1.0 - 2026-12-11
 
 ### New feature

@@ -16,8 +16,12 @@ const hasOwnProperty = Object.prototype.hasOwnProperty;
 /**
  * Renders the attributes of a tag. Returns a promise only when an attribute value is a promise:
  * then all promise values are awaited in parallel and rendered like their resolved values.
+ * With `xml`, `true` renders as `name=""`, since XML has no attributes without a value.
  */
-export function attributesToString(props: Record<string, unknown>): string | Promise<string> {
+export function attributesToString(
+  props: Record<string, unknown>,
+  xml: boolean,
+): string | Promise<string> {
   let result = "";
   for (const key in props) {
     if (!hasOwnProperty.call(props, key) || !isAttribute(key)) {
@@ -25,9 +29,9 @@ export function attributesToString(props: Record<string, unknown>): string | Pro
     }
     const value = props[key];
     if (isPromise(value)) {
-      return renderRestAsync(result, props, key);
+      return renderRestAsync(result, props, key, xml);
     }
-    const str = attributeToString(key, value);
+    const str = attributeToString(key, value, xml);
     if (str !== "") {
       result += result !== "" ? ` ${str}` : str;
     }
@@ -45,8 +49,9 @@ async function renderRestAsync(
   rendered: string,
   props: Record<string, unknown>,
   from: string,
+  xml: boolean,
 ): Promise<string> {
-  const rest = attributesToString(await resolveAttributes(props, from)) as string;
+  const rest = attributesToString(await resolveAttributes(props, from), xml) as string;
   return rendered !== "" && rest !== "" ? `${rendered} ${rest}` : rendered + rest;
 }
 
@@ -97,12 +102,13 @@ async function resolveAttributes(
   return resolved;
 }
 
-function attributeToString(key: string, value: unknown): string {
+function attributeToString(key: string, value: unknown, xml: boolean): string {
   if (typeof value === "string") {
     return `${key}="${escapeHTML(value)}"`;
   }
   if (value === true) {
-    return key;
+    // `name=""` is what the HTML parser makes of a bare `name`, so XML gets the same value.
+    return xml ? `${key}=""` : key;
   }
   if (rendersNothing(value)) {
     return "";

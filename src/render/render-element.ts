@@ -18,6 +18,7 @@ import { isAsyncIterable } from "../utils/is-async-iterable.js";
 import { isByteArray } from "../utils/is-byte-array.js";
 import { isIterable } from "../utils/is-iterable.js";
 import { isPromise } from "../utils/is-promise.js";
+import { isXML } from "../utils/is-xml.js";
 import { toText } from "../utils/to-text.js";
 import { flushAndAwait, flushIfFull, throwIfCancelled, type Writer } from "../utils/writer.js";
 import { attributesToString } from "./attributes-to-string.js";
@@ -182,14 +183,27 @@ function renderTagElement(
     discardChildren(tag, children);
     return;
   }
-  const attributes = attributesToString(props);
-  if (typeof attributes !== "string") {
-    // Promise attributes: send the markup so far while they load.
-    return flushAndAwait(writer, attributes).then(($attributes) =>
-      renderTag.call(this, tag, $attributes, children, writer),
-    );
+  // Decided once here: choosing between HTML and XML after the attributes (e.g. at each call
+  // of the tag renderer) made the HTML path about 4% slower in the benchmark.
+  if (isXML(this)) {
+    const attributes = attributesToString(props, true);
+    if (typeof attributes !== "string") {
+      // Promise attributes: send the markup so far while they load.
+      return flushAndAwait(writer, attributes).then(($attributes) =>
+        renderXMLTag.call(this, tag, $attributes, children, writer),
+      );
+    }
+    return renderXMLTag.call(this, tag, attributes, children, writer);
+  } else {
+    const attributes = attributesToString(props, false);
+    if (typeof attributes !== "string") {
+      // Promise attributes: send the markup so far while they load.
+      return flushAndAwait(writer, attributes).then(($attributes) =>
+        renderHTMLTag.call(this, tag, $attributes, children, writer),
+      );
+    }
+    return renderHTMLTag.call(this, tag, attributes, children, writer);
   }
-  return renderTag.call(this, tag, attributes, children, writer);
 }
 
 /**
@@ -228,9 +242,9 @@ function renderComponent(
 }
 
 /**
- * Writes a tag with its rendered attributes and children.
+ * Writes an HTML tag with its rendered attributes and children.
  */
-function renderTag(
+function renderHTMLTag(
   this: any,
   tag: string,
   attributes: string,
@@ -249,6 +263,36 @@ function renderTag(
     writer.buffer += "\n";
   }
 
+  const closeTag = `</${tag}>`;
+  const pending = renderChildren.call(this, children, writer);
+  if (isPromise(pending)) {
+    return pending.then(() => {
+      writer.buffer += closeTag;
+    });
+  }
+  writer.buffer += closeTag;
+}
+
+/**
+ * Writes an XML tag (see isXML()): there are no void tags, so every tag is closed, and no newline
+ * is written after the start tag of `<pre>` or `<textarea>`, since in XML it would be content.
+ * A tag without children is self-closed, e.g. `<link href="/feed"/>`. Children that render
+ * nothing (e.g. `{false}`) still count, which gives `<a></a>`, the same as `<a/>` in XML.
+ * The end of renderHTMLTag() is repeated instead of shared, which keeps the HTML path fast.
+ */
+function renderXMLTag(
+  this: any,
+  tag: string,
+  attributes: string,
+  children: JSX.Element[],
+  writer: Writer,
+): void | Promise<void> {
+  const start = attributes.length ? `<${tag} ${attributes}` : `<${tag}`;
+  if (!children.length) {
+    writer.buffer += `${start}/>`;
+    return;
+  }
+  writer.buffer += `${start}>`;
   const closeTag = `</${tag}>`;
   const pending = renderChildren.call(this, children, writer);
   if (isPromise(pending)) {
