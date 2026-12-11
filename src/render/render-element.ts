@@ -101,8 +101,12 @@ export function renderElement(
     // Raw markup from html(). Checked by its own `type`, since `html` could be inherited
     // from a polluted `Object.prototype` and would turn every element into raw markup.
     if (jsxElement.type === "html") {
-      if (typeof jsxElement.html === "string") {
-        writer.buffer += jsxElement.html;
+      const markup = jsxElement.html;
+      if (typeof markup === "string") {
+        writer.buffer += markup;
+      } else if (isAsyncIterable(markup)) {
+        // A trusted stream of markup, e.g. a `fetch()` body: its chunks are rendered raw.
+        return renderAsyncIterable.call(this, markup as AsyncIterable<JSX.Element>, writer, true);
       }
       return;
     }

@@ -1,11 +1,18 @@
+import { html } from "../jsx/jsx-runtime.js";
 import { cancelUnreadStreams } from "../utils/cancel-unread-streams.js";
-import type { ByteDecoding } from "../utils/decode-bytes.js";
+import { type ByteDecoding, decodeItem, finishDecoding } from "../utils/decode-bytes.js";
 import { handleRejection } from "../utils/handle-rejection.js";
+import { isByteArray } from "../utils/is-byte-array.js";
 import { isPromise } from "../utils/is-promise.js";
 import { flushAndAwait, flushIfFull, throwIfCancelled, type Writer } from "../utils/writer.js";
 // Circular import: render-element.ts renders iterables with this module. Safe, since
 // neither module calls the other while loading, only while rendering.
-import { finishSequence, renderChildren, renderSequenceItem } from "./render-element.js";
+import {
+  finishSequence,
+  renderChildren,
+  renderNested,
+  renderSequenceItem,
+} from "./render-element.js";
 
 // Iterators of the built-in collections (arrays, typed arrays, `Map` and `Set`), whose items
 // already exist, so reading them up front costs no extra work and lets early promise rejections
@@ -49,15 +56,41 @@ type IteratorState = ByteDecoding & {
   sourceFailed: boolean;
   /** The item being rendered, so its unread streams can be cancelled when it fails. */
   item: JSX.Element;
+  /** Set for a stream of raw markup from html(), whose chunks aren't escaped. */
+  raw: boolean;
 };
 
-function createIteratorState(): IteratorState {
+function createIteratorState(raw = false): IteratorState {
   return {
     done: false,
     sourceFailed: false,
     item: undefined,
     decoder: undefined,
+    raw,
   };
+}
+
+/**
+ * Renders a chunk of a raw markup stream from html(): strings as is, bytes decoded as UTF-8
+ * (a character split between two chunks is decoded correctly). Each chunk reaches a
+ * `this.jsxToString` override as `html()` markup. Other chunks aren't markup and render nothing.
+ */
+function renderRawChunk(
+  this: any,
+  chunk: unknown,
+  state: IteratorState,
+  writer: Writer,
+): void | Promise<void> {
+  let markup: string;
+  if (isByteArray(chunk)) {
+    markup = decodeItem(state, chunk);
+  } else {
+    // A cut-off character before a string chunk renders as "�", like in other sequences.
+    markup = finishDecoding(state) + (typeof chunk === "string" ? chunk : "");
+  }
+  if (markup !== "") {
+    return renderNested.call(this, html(markup), writer);
+  }
 }
 
 /**
@@ -71,20 +104,23 @@ function renderResult(
   state: IteratorState,
   writer: Writer,
 ): void | Promise<void> {
+  const renderItem = state.raw ? renderRawChunk : renderSequenceItem;
   if (result.done) {
     state.done = true;
     state.item = undefined;
-    return finishSequence.call(this, state, writer);
+    return state.raw
+      ? renderRawChunk.call(this, undefined, state, writer)
+      : finishSequence.call(this, state, writer);
   }
   const item = result.value;
   state.item = item;
   if (isPromise(item)) {
     return flushAndAwait(writer, item).then((value) => {
       state.item = value;
-      return renderSequenceItem.call(this, value, state, writer);
+      return renderItem.call(this, value, state, writer);
     });
   }
-  return renderSequenceItem.call(this, item, state, writer);
+  return renderItem.call(this, item, state, writer);
 }
 
 /**
@@ -269,17 +305,19 @@ function readStream(stream: ReadableStream<JSX.Element>): AsyncIterator<JSX.Elem
  * (e.g. an async generator runs its `finally` block and can close a database cursor).
  * An async generator waiting inside an `await` can't be interrupted: its `return()` runs
  * only once that `await` settles. A `ReadableStream` is cancelled right away (see readStream()).
+ * With `raw`, the items are chunks of markup from html(), see renderRawChunk().
  */
 export async function renderAsyncIterable(
   this: any,
   iterable: AsyncIterable<JSX.Element>,
   writer: Writer,
+  raw = false,
 ): Promise<void> {
   const iterator =
     typeof ReadableStream === "function" && iterable instanceof ReadableStream
       ? readStream(iterable)
       : iterable[Symbol.asyncIterator]();
-  const state = createIteratorState();
+  const state = createIteratorState(raw);
   const next = async () => {
     try {
       return await iterator.next();

@@ -66,5 +66,8 @@ function cancelItem(item: object, reason: unknown): void {
     item.destroy();
   } else if (isJsxNode(item) && item.type === "tag") {
     forEachItem(getOwnChildren(item.props), (child) => cancelItem(child, reason));
+  } else if (isJsxNode(item) && item.type === "html" && typeof item.html === "object") {
+    // A stream of raw markup, e.g. `html(response.body)`.
+    cancelItem(item.html, reason);
   }
 }

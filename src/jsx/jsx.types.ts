@@ -30,7 +30,8 @@ type RenderProp = (...args: any[]) => unknown;
 export type Html = {
   [NODE]: true;
   type: "html";
-  html: string;
+  /** The markup, or a trusted stream of it (see html()). */
+  html: string | AsyncIterable<string | Uint8Array>;
   tag?: never;
   props?: never;
 };

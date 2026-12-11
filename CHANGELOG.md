@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.1.0 - Unreleased
+
+### New feature
+
+`html()` also accepts a trusted stream of markup, e.g. a `ReadableStream` like a `fetch()` body or any other async iterable of strings or bytes: `<div>{html((await fetch(url)).body)}</div>`. Its chunks are rendered without escaping as they arrive, and `jsxToStream` sends them as they come. Byte chunks are decoded as UTF-8, also when a character is split between two chunks. Promise chunks are awaited first, and anything that isn't a string or bytes renders nothing. The stream is cancelled like any other stream child when rendering fails or the reader cancels. `html(null)` and `html(undefined)` render nothing, so a response without a body (e.g. a 204) needs no check.
+
+If you only pass strings to `html()` and have no `this.jsxToString` override that reads `jsxElement.html`, nothing changes for you. Otherwise, check your overrides: the `html` property of raw markup can now be a stream instead of a string. In TypeScript, it is typed `string | AsyncIterable<string | Uint8Array>`, so reading it as a string no longer type-checks. At runtime, an override that returns it as is escapes the markup of a stream, since only a returned string is rendered as markup. Pass streams on to the default rendering instead, which calls the override again for each chunk, as `html()` markup with a string. For example, with `<div>{html(response.body)}</div>` and a body of `<b>Hi</b>`:
+
+```jsx
+// Before: renders <div>&lt;b&gt;Hi&lt;/b&gt;</div> for a stream.
+this.jsxToString = function (jsxElement) {
+  if (isJsxNode(jsxElement) && jsxElement.type === "html") {
+    return jsxElement.html;
+  }
+  return jsxToString.call(this, jsxElement);
+};
+
+// After: renders <div><b>Hi</b></div>.
+this.jsxToString = function (jsxElement) {
+  if (isJsxNode(jsxElement) && jsxElement.type === "html" && typeof jsxElement.html === "string") {
+    return jsxElement.html;
+  }
+  return jsxToString.call(this, jsxElement);
+};
+```
+
 ## 3.0.2 - 2026-11-20
 
 ### Changes

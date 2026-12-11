@@ -205,17 +205,18 @@ import { escapeEntities, html } from "jsx-async-runtime";
 <div>{html(`<p>Hello <b>${escapeEntities(user.name)}</b></p>`)}</div>;
 ```
 
-Escaping can't be turned off for the whole page, so a `<p>{comment}</p>` can't render unescaped by accident. If you really need raw text everywhere (e.g. a trusted HTML stream from `fetch()`, which `html()` can't wrap), let a [`this.jsxToString` override](#customizing-rendering) return text as is:
+`html()` also accepts a trusted stream of markup, e.g. a `fetch()` body from your own backend or a nested `jsxToStream()`. Like any other async iterable, its chunks are rendered as they arrive, but without escaping:
 
 ```jsx
-const context = {
-  jsxToString(jsxElement) {
-    // Bytes (e.g. the chunks of a `fetch()` body) arrive as text, too.
-    if (typeof jsxElement === "string") return jsxElement;
-    return jsxToString.call(this, jsxElement);
-  },
-};
+async function RemoteFragment({ url }) {
+  const response = await fetch(url);
+  return html(response.body);
+}
 ```
+
+The stream can be a `ReadableStream` or any other async iterable of strings or bytes. Bytes are decoded as UTF-8, also when a character is split between two chunks. Promise chunks are awaited first, and anything that isn't a string or bytes renders nothing. A `null` body (e.g. of a 204 response) renders nothing, too. The stream is stopped like any other stream child when rendering fails or the reader cancels, and it can be read only once, so render it only once. Never wrap a stream with untrusted content this way: all of it is rendered as markup.
+
+Escaping can't be turned off for the whole page, so a `<p>{comment}</p>` can't render unescaped by accident.
 
 Attribute values are always escaped. Tag and attribute names containing whitespace, quotes, `<`, `>`, `/`, `=`, `&` or control characters are skipped, as are tag names that don't start with an ASCII letter. A skipped tag is left out together with its children. This way, a name from untrusted input can't break out of the tag and inject markup.
 
@@ -322,7 +323,7 @@ Things to keep in mind:
 
 ## Customizing rendering
 
-Set `this.jsxToString` to intercept the rendering of every nested element. The override receives everything that is about to be rendered: elements (`{ tag, props }`), but also children as written, like strings, numbers, (nested) arrays, `null` or `false`. A promise is awaited before it reaches the override, and bytes arrive as decoded text, so an override doesn't have to handle either. Arrays are passed as written, so their items can still be promises or bytes: pass an array on to `jsxToString.call(this, array)`, which calls the override again for each item, resolved. Check for elements with `isJsxNode` before reading `tag` or `props`; in TypeScript, it also narrows the type, so `jsxElement.tag` type-checks. It returns a string of markup, which is rendered as is, or a promise of one. Anything else it returns is rendered like a child: an element (e.g. a replacement) as markup, a number as text, and `null`, `undefined` and `false` as nothing. Call the original `jsxToString` to fall back to the default rendering:
+Set `this.jsxToString` to intercept the rendering of every nested element. The override receives everything that is about to be rendered: elements (`{ tag, props }`), but also children as written, like strings, numbers, (nested) arrays, `null` or `false`. A promise is awaited before it reaches the override, and bytes arrive as decoded text, so an override doesn't have to handle either. Arrays are passed as written, so their items can still be promises or bytes: pass an array on to `jsxToString.call(this, array)`, which calls the override again for each item, resolved. Check for elements with `isJsxNode` before reading `tag` or `props`; in TypeScript, it also narrows the type, so `jsxElement.tag` type-checks. It returns a string of markup, which is rendered as is, or a promise of one. Anything else it returns is rendered like a child: an element (e.g. a replacement) as markup, a number as text, and `null`, `undefined` and `false` as nothing. Raw markup from `html()` arrives as one element with the markup in `jsxElement.html`, which is a string, or a stream for `html(stream)`. Return `jsxElement.html` as markup only when it is a string: a returned stream renders like a child, so its markup would be escaped. Pass a stream on to `jsxToString.call(this, jsxElement)` instead, which calls the override again for each chunk, as `html()` markup with a string. Call the original `jsxToString` to fall back to the default rendering:
 
 ```jsx
 import { isJsxNode, jsxToString } from "jsx-async-runtime";
@@ -355,7 +356,7 @@ This lets you patch markup you don't control (e.g. third-party components) or co
 | ---------------------------------------- | ------------------------------------------------------------------------------- |
 | `jsxToString.call(context, jsx)`         | Renders to `string`, or `Promise<string>` if rendering had to wait.             |
 | `jsxToStream.call(context, jsx)`         | Renders to a `ReadableStream<string>`, sending chunks whenever rendering waits. |
-| `html(markup)`                           | Marks a string as raw markup that is rendered without escaping.                 |
+| `html(markup)`                           | Marks a string or a stream of markup as raw, rendered without escaping.         |
 | `escapeEntities(input)`                  | Escapes `&`, `<`, `>`, `"` and `'` in a string.                                 |
 | `isJsxNode(value)`                       | Checks for an element or `html()` markup; look-alikes from JSON don't count.    |
 | `createElement(tag, props, ...children)` | Creates an element without JSX syntax (classic runtime).                        |
