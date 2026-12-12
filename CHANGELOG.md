@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.2.0 - Unreleased
+## 3.2.0 - 2026-12-12
 
 ### New feature
 
