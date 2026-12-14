@@ -1,5 +1,11 @@
 # Changelog
 
+## UNRELEASED
+
+### Fixes
+
+- Bytes from another realm (e.g. a `Uint8Array` or `Buffer` created in a `node:vm` context or a test runner's sandbox) render as UTF-8 text, like other bytes. Before, they failed the `instanceof Uint8Array` check and rendered as a list of numbers, e.g. `10410560` as a child and `104,105,60` as an attribute value. This applies to children, attribute values, `html()` stream chunks and the text a `this.jsxToString` override gets. Other typed arrays (e.g. a `Uint16Array`) still render as numbers.
+
 ## 3.2.0 - 2026-12-12
 
 ### New feature

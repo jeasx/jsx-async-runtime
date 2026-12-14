@@ -1,7 +1,19 @@
-import { jsxToString } from "jsx-async-runtime";
+import { html, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
+import vm from "node:vm";
 import { equal } from "./helpers/equal.js";
+
+/**
+ * Creates bytes in another realm, like a `node:vm` context or a test runner's sandbox does,
+ * so `instanceof Uint8Array` is false for them. Takes text (encoded as UTF-8) or byte values.
+ */
+function foreignBytes(content: string | number[]): Uint8Array {
+  const values = typeof content === "string" ? [...new TextEncoder().encode(content)] : content;
+  const bytes = vm.runInNewContext("new Uint8Array(values)", { values }) as Uint8Array;
+  assert.ok(!(bytes instanceof Uint8Array), "the bytes are from this realm");
+  return bytes;
+}
 
 test("bytes render as escaped UTF-8 text", () =>
   equal(<pre>{Buffer.from("a < b ü")}</pre>, `<pre>\na &lt; b ü</pre>`));
@@ -187,4 +199,50 @@ test("override gets bytes split before a promise as text", async () => {
     seen.every((item) => !(item instanceof Uint8Array)),
     "the override got bytes",
   );
+});
+
+test("bytes from another realm render as escaped UTF-8 text", () =>
+  equal(<pre>{foreignBytes("a < b ü")}</pre>, `<pre>\na &lt; b ü</pre>`));
+
+test("bytes from another realm as top-level element", () => equal(foreignBytes("ü"), `ü`));
+
+test("bytes from another realm as attribute value", () =>
+  equal(<p data-text={foreignBytes("a & ü")} />, `<p data-text="a &amp; ü"></p>`));
+
+test("character split between byte children from another realm", () =>
+  // "ü" is 0xc3 0xbc in UTF-8.
+  equal(<p>{[foreignBytes([0x61, 0xc3]), foreignBytes([0xbc, 0x62])]}</p>, `<p>aüb</p>`));
+
+test("html() stream of bytes from another realm renders raw", () => {
+  async function* chunks() {
+    // "😀" is 0xf0 0x9f 0x98 0x80 in UTF-8, split between two chunks.
+    yield foreignBytes([0x3c, 0x62, 0x3e, 0xf0, 0x9f]);
+    yield foreignBytes([0x98, 0x80, 0x3c, 0x2f, 0x62, 0x3e]);
+  }
+  return equal(() => <p>{html(chunks())}</p>, `<p><b>😀</b></p>`);
+});
+
+test("override gets bytes from another realm as text", async () => {
+  const seen: unknown[] = [];
+  const context = {
+    jsxToString(element: JSX.Element) {
+      seen.push(element);
+      return jsxToString.call(this, element);
+    },
+  };
+  const File = () => foreignBytes("<x>");
+  const markup = await jsxToString.call(context, <File />);
+  assert.strictEqual(markup, `&lt;x&gt;`);
+  assert.ok(seen.includes("<x>"), "the override didn't get the bytes as text");
+});
+
+test("other typed arrays from another realm render like arrays of numbers", () => {
+  const numbers = vm.runInNewContext("new Uint16Array([1, 2])") as Uint16Array;
+  return equal(<p>{numbers}</p>, `<p>12</p>`);
+});
+
+test("objects that only claim to be bytes aren't bytes", () => {
+  // Not a real typed array, so it renders like any iterable, not as text.
+  const fake = { [Symbol.toStringTag]: "Uint8Array", *[Symbol.iterator]() { yield 104; yield 105; } };
+  return equal(() => <p>{fake}</p>, `<p>104105</p>`);
 });
