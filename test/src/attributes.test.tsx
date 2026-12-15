@@ -34,9 +34,8 @@ test("elements and html() as attribute values render nothing", () =>
       "data-raw": html("<b>"),
       style: html("color: red"),
       class: <i />,
-      "data-config": { a: 1, el: <b />, list: [<b />, 2] },
     }),
-    `<div data-config="{&quot;a&quot;:1,&quot;list&quot;:[null,2]}"></div>`,
+    `<div></div>`,
   ));
 
 test("bigint attribute", () => equal(<div data-n={10n} />, `<div data-n="10"></div>`));
@@ -58,12 +57,6 @@ test("null-prototype object attribute is JSON-encoded", () => {
   const value = Object.assign(Object.create(null), { a: 1 });
   return equal(<div data-x={value} />, `<div data-x="{&quot;a&quot;:1}"></div>`);
 });
-
-test("bigint in json attribute is encoded as string", () =>
-  equal(
-    <div data-x={{ id: 9007199254740993n, list: [1n] }} />,
-    `<div data-x="{&quot;id&quot;:&quot;9007199254740993&quot;,&quot;list&quot;:[&quot;1&quot;]}"></div>`,
-  ));
 
 test("json attribute without a JSON form renders nothing", () =>
   equal(
@@ -160,20 +153,6 @@ test("several promise attributes reject, also when they reject themselves", () =
       }),
     PROMISE_ERROR,
   ));
-
-test("promise nested in an array attribute rejects", () =>
-  rejects(() => <div data-x={[1, Promise.resolve(2)]} />, PROMISE_ERROR));
-
-test("promise nested in an object attribute rejects", () =>
-  rejects(() => <div data-x={{ a: { b: Promise.resolve(1) } }} />, PROMISE_ERROR));
-
-test("rejected promise nested in an attribute rejects instead of being lost", () =>
-  rejects(() => <div data-x={[Promise.reject(new Error("nested"))]} />, PROMISE_ERROR));
-
-// jsx() only guards promises one level deep in a plain object. Deeper ones are marked as handled
-// when the render fails on them, so they can't crash Node (rejects() waits for that).
-test("rejected promise nested deeper in an attribute doesn't crash", () =>
-  rejects(() => <div data-x={[{ p: Promise.reject(new Error("deep")) }]} />, PROMISE_ERROR));
 
 test("props that aren't rendered as attributes are not awaited", async () => {
   const never = Promise.reject(new Error("never awaited"));

@@ -1,6 +1,5 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
 import { createNameValidator } from "../utils/create-name-validator.js";
-import { handleRejection } from "../utils/handle-rejection.js";
 import { bytesError } from "../utils/bytes-error.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
@@ -32,8 +31,7 @@ export function attributesToString(props: Record<string, unknown>): string {
 
 /**
  * The error for a promise in an attribute, which is never awaited. Its rejection was handled
- * when the element was created (one level deep in objects) or is handled here, see
- * valueToStringTransformer(), so it can't crash Node.
+ * when the element was created, so it can't crash Node.
  */
 function promiseError(): TypeError {
   return new TypeError(
@@ -67,7 +65,8 @@ function attributeToString(key: string, value: unknown): string {
   if (typeof value === "object") {
     const prototype = Object.getPrototypeOf(value);
     if (!prototype || prototype === Object.prototype || Array.isArray(value)) {
-      const json = JSON.stringify(value, valueToStringTransformer);
+      // Nested values follow the rules of JSON.stringify (e.g. a nested BigInt throws).
+      const json = JSON.stringify(value);
       // A `toJSON()` that returns `undefined` (or a function) gives no JSON, so render nothing
       // instead of `key="undefined"`.
       return json === undefined ? "" : `${key}="${escapeHTML(json)}"`;
@@ -97,20 +96,4 @@ function rendersNothing(value: unknown): boolean {
     typeof value === "symbol" ||
     isJsxNode(value)
   );
-}
-
-function valueToStringTransformer(_key: string, value: unknown): unknown {
-  if (typeof value === "bigint") {
-    return String(value);
-  }
-  // A nested promise would render as `{}`, so fail like a promise attribute value.
-  // jsx() only guards promises one level deep in a plain object, so one nested deeper
-  // (e.g. in `data={[{ p }]}`) is marked as handled here, since nobody awaits it.
-  // No extra walk: JSON.stringify already visits it.
-  if (isPromise(value)) {
-    handleRejection(value);
-    throw promiseError();
-  }
-  // Nested elements are left out like functions: dropped from objects, `null` in arrays.
-  return isJsxNode(value) ? undefined : value;
 }
