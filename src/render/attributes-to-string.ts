@@ -44,7 +44,7 @@ function promiseError(): TypeError {
 // must not contain characters that break the name.
 const isValidAttributeName = createNameValidator(/^[^\s"'<>/=&\x00-\x1f\x7f-\x9f]+$/);
 
-// Props that are never rendered (children, key, invalid names) are skipped, and never awaited.
+// Props that are never rendered as attributes: children, key and invalid names.
 function isAttribute(key: string): boolean {
   return key !== "children" && key !== "key" && isValidAttributeName(key);
 }

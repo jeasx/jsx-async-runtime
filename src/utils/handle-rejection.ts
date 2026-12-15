@@ -1,5 +1,4 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
-import { noOp } from "./no-op.js";
 
 // Skips keys inherited from a polluted `Object.prototype`. Module-local for V8's fast path,
 // see attributes-to-string.ts.
@@ -70,3 +69,6 @@ function handleObject(record: Record<string, unknown>): void {
 function ignoreRejection(promise: Promise<unknown>): void {
   promise.then(undefined, noOp);
 }
+
+// The rejection handler of ignoreRejection(): the error is reported by whoever awaits the promise.
+function noOp(): void {}

@@ -64,7 +64,7 @@ export function cancelWriter(writer: Writer): void {
 /**
  * Throws when the stream reader cancelled, so rendering stops before doing more work.
  */
-export function throwIfCancelled(writer: Pick<Writer, "cancelled">): void {
+export function throwIfCancelled(writer: Writer): void {
   if (writer.cancelled) {
     throw new Error("Stream cancelled");
   }

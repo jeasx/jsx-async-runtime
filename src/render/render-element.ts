@@ -1,11 +1,8 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
 import type { ElementProps } from "../jsx/jsx.types.js";
 import { createNameValidator } from "../utils/create-name-validator.js";
-import { getOwnChildren } from "../utils/get-own-children.js";
 import { handleRejection } from "../utils/handle-rejection.js";
-import { isAsyncIterable } from "../utils/is-async-iterable.js";
 import { bytesError } from "../utils/bytes-error.js";
-import { isIterable } from "../utils/is-iterable.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
 import { flushAndAwait, throwIfCancelled, type Writer } from "../utils/writer.js";
@@ -13,6 +10,9 @@ import { attributesToString } from "./attributes-to-string.js";
 import { escapeHTML } from "./escape-entities.js";
 // Circular import: only used while rendering, never while loading.
 import { jsxToString } from "./jsx-to-string.js";
+
+// Module-local for V8's fast path, see attributes-to-string.ts.
+const hasOwnProperty = Object.prototype.hasOwnProperty;
 
 // Void tags in HTML: without children they are self-closed (e.g. `<br/>`), which is valid
 // in HTML and XML. Other tags without children get a closing tag, since the HTML parser
@@ -90,7 +90,6 @@ export function renderElement(
     }
 
     // Any other tag is a mistake, e.g. `undefined` from a missing import, so fail like React does.
-    // The render error handling cancels the streams in the children, which are never rendered.
     throw new TypeError(
       `Invalid element type: expected a tag name or a component, got ${jsxElement.tag === null ? "null" : typeof jsxElement.tag}. ` +
         "Check for a missing import or a wrong default export.",
@@ -113,16 +112,16 @@ export function renderElement(
     throw bytesError();
   }
 
-  // Other iterables, e.g. a `Set` or a generator returned by a component. Their items are
-  // read up front and rendered like an array. Checked before the string form, so iterables
-  // with their own `toString` (e.g. a `URLSearchParams` or an Immutable.js `List`) render
-  // their items, like in React.
-  if (isIterable(jsxElement)) {
-    return renderChildren.call(this, Array.from(jsxElement) as JSX.Element[], writer);
+  // Other iterables, e.g. a `Set`, a generator returned by a component or an iterator helper
+  // like `iterator.map()`. Their items are read up front and rendered like an array.
+  // Checked before the string form, so iterables with their own `toString` (e.g. a
+  // `URLSearchParams` or an Immutable.js `List`) render their items, like in React.
+  if (typeof (jsxElement as Iterable<unknown>)[Symbol.iterator] === "function") {
+    return renderChildren.call(this, Array.from(jsxElement as Iterable<JSX.Element>), writer);
   }
 
   // Async iterables, e.g. an async generator component or a `ReadableStream`.
-  if (isAsyncIterable(jsxElement)) {
+  if (typeof (jsxElement as AsyncIterable<unknown>)[Symbol.asyncIterator] === "function") {
     return renderAsyncIterable.call(this, jsxElement as AsyncIterable<JSX.Element>, writer);
   }
 
@@ -158,9 +157,12 @@ function renderTagElement(
 /**
  * Returns the own children as an array. They are passed as written:
  * none, a single child (e.g. `0` or a `Set`) or an array.
+ * Own children only, so `children` from a polluted `Object.prototype` isn't rendered
+ * in every element without children.
  */
 function getChildren(props: ElementProps): JSX.Element[] {
-  const children = getOwnChildren(props) as JSX.Children | undefined;
+  const children = (hasOwnProperty.call(props, "children") ? props.children : undefined) as
+    JSX.Children | undefined;
   return children == null ? [] : Array.isArray(children) ? children : [children as JSX.Element];
 }
 
@@ -211,11 +213,7 @@ function renderTag(
  * Renders children in order. Stays sync until a child has to wait,
  * then continues the remaining children sequentially.
  */
-export function renderChildren(
-  this: any,
-  children: JSX.Element[],
-  writer: Writer,
-): void | Promise<void> {
+function renderChildren(this: any, children: JSX.Element[], writer: Writer): void | Promise<void> {
   let i = 0;
   try {
     for (; i < children.length; i++) {
@@ -291,7 +289,7 @@ async function renderAsyncIterable(
  * Renders a nested element that may be a promise.
  * The markup so far is sent while the promise loads.
  */
-export function renderAwaitable(
+function renderAwaitable(
   this: any,
   value: JSX.Element | PromiseLike<JSX.Element>,
   writer: Writer,
@@ -307,11 +305,7 @@ export function renderAwaitable(
  * Callers await promises first (see renderAwaitable()), so the override never gets one.
  * See writeOverrideResult() for how its result is rendered.
  */
-export function renderNested(
-  this: any,
-  jsxElement: JSX.Element,
-  writer: Writer,
-): void | Promise<void> {
+function renderNested(this: any, jsxElement: JSX.Element, writer: Writer): void | Promise<void> {
   const $jsxToString = this?.jsxToString;
   // Only functions count, so a `jsxToString` value inherited from a polluted `Object.prototype`
   // (e.g. a string from a naive deep merge of a request body) can't break every render.
