@@ -12,8 +12,7 @@ import { escapeHTML } from "./escape-entities.js";
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 
 /**
- * Renders the attributes of a tag. A promise value fails the render with a `TypeError`,
- * see promiseError().
+ * Renders the attributes of a tag. A promise value fails the render with a `TypeError`.
  */
 export function attributesToString(props: Record<string, unknown>): string {
   let result = "";
@@ -27,17 +26,6 @@ export function attributesToString(props: Record<string, unknown>): string {
     }
   }
   return result;
-}
-
-/**
- * The error for a promise in an attribute, which is never awaited. Its rejection was handled
- * when the element was created, so it can't crash Node.
- */
-function promiseError(): TypeError {
-  return new TypeError(
-    "A promise can't be rendered as an attribute value. Await it in the component first, " +
-      "e.g. `const src = await loadSrc();` and then `<img src={src} />`.",
-  );
 }
 
 // An attribute name must not be empty and
@@ -60,7 +48,12 @@ function attributeToString(key: string, value: unknown): string {
     return "";
   }
   if (isPromise(value)) {
-    throw promiseError();
+    // The promise is never awaited. Its rejection was handled when the element was created,
+    // so it can't crash Node.
+    throw new TypeError(
+      "A promise can't be rendered as an attribute value. Await it in the component first, " +
+        "e.g. `const src = await loadSrc();` and then `<img src={src} />`.",
+    );
   }
   if (typeof value === "object") {
     const prototype = Object.getPrototypeOf(value);
