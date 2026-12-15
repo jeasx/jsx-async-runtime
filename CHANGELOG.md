@@ -20,12 +20,10 @@ Most apps only need to update snapshot tests for the new markup (`hidden=""`, `<
   - Void tags with children keep them, e.g. `<link>https://example.com/</link>` in a feed instead of `<link>`.
   - Other tags are always closed, also when empty. With `jsxXML: true`, an empty `<entry />` rendered as `<entry/>`; it now renders as `<entry></entry>`, which means the same in XML.
   - `<pre>`, `<textarea>` and `<listing>` no longer get a newline after their start tag (added in 3.0.2). An HTML parser drops a newline right after the start tag, so if the content starts with a newline, add another one, e.g. `<textarea>{"\n" + value}</textarea>`.
-- **Bytes are no longer rendered:** a `Uint8Array` or `Buffer` as a child, an attribute value or a chunk of a stream child fails the render with a `TypeError` that explains how to decode it, instead of rendering as UTF-8 text. Decode bytes first:
+- **Bytes are no longer rendered:** a `Uint8Array` or `Buffer` as a child, an attribute value or a chunk of a stream child fails the render with a `TypeError` that explains how to decode it, instead of rendering as UTF-8 text. A `this.jsxToString` override gets bytes as they are instead of decoded text. Bytes from another realm (e.g. a `node:vm` context or a Jest environment) aren't recognized and render as numbers, e.g. `104105` as a child and `104,105` as an attribute value. Decode bytes first:
   - A `fetch()` body: `await response.text()`, or to keep streaming, `response.body.pipeThrough(new TextDecoderStream())`.
   - A file: `await readFile(path, "utf8")`, or `fs.createReadStream(path, "utf8")` for a stream. Without an encoding, a Node.js stream yields `Buffer`s, which fail the render.
   - A `Buffer`: `buffer.toString("utf8")`.
-
-  A `this.jsxToString` override gets bytes as they are instead of decoded text. Bytes from another realm (e.g. a `node:vm` context or a Jest environment) aren't recognized anymore and render as a list of numbers (e.g. `104105`). Like other objects from another realm, convert them first.
 - **`html()` accepts strings only:** streams of markup (added in 3.1.0), e.g. `html(response.body)`, render nothing, like any other value that isn't a string. Read the stream first, e.g. `html(await response.text())`. `html(null)` and `html(undefined)` still render nothing.
 
   In TypeScript, `html()` takes a `string` again, so passing a stream, `null` or `undefined` no longer type-checks, and the `html` property of raw markup in a `this.jsxToString` override is always a string, so overrides no longer need to check for a stream.
