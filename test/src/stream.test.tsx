@@ -192,15 +192,6 @@ test("stream cancelled while a promise child is pending stops before the next pr
   assert.strictEqual(awaited, false);
 });
 
-test("stream cancel ends the wait for a promise that never settles", async () => {
-  // Before, the render kept waiting for the promise and never ended.
-  const never = new Promise<string>(() => {});
-  const reader = jsxToStream.call({}, <p>a{never}</p>).getReader();
-  assert.deepStrictEqual(await reader.read(), { done: false, value: "<p>a" });
-  await reader.cancel();
-  await delay(10);
-});
-
 test("stream cancel stops a paused render", async () => {
   let calls = 0;
   const Item = async () => {
@@ -239,60 +230,6 @@ test("stream cancel stops an async iterable", async () => {
   await delay(30);
   assert.ok(stopped, "source was not stopped");
   assert.ok(pulled <= afterCancel + 1, `pulled ${pulled - afterCancel} items after cancel`);
-});
-
-test("stream cancel stops an async iterable that is waiting for its next item", async () => {
-  // A source that never sends another item, e.g. a live feed that went quiet.
-  // Unlike an async generator, its return() runs right away, so it shows when the render stops.
-  let stopped = false;
-  let first = true;
-  const source: AsyncIterable<string> = {
-    [Symbol.asyncIterator]: () => ({
-      next: () =>
-        first
-          ? ((first = false), Promise.resolve({ done: false, value: "a" }))
-          : new Promise<IteratorResult<string>>(() => {}),
-      return: async () => {
-        stopped = true;
-        return { done: true, value: undefined };
-      },
-    }),
-  };
-  const reader = jsxToStream(<div>{source}</div>).getReader();
-  let received = "";
-  while (!received.includes("a")) {
-    received += (await reader.read()).value;
-  }
-  await reader.cancel();
-  await delay(10);
-  assert.ok(stopped, "source was not stopped");
-});
-
-test("stream cancel cancels a ReadableStream child that is waiting for its next chunk", async () => {
-  // E.g. a `fetch()` body whose server stopped sending. The stream's own async iterator
-  // waits for the pending read before it cancels, so the source would stay open.
-  let cancelled = false;
-  let pulls = 0;
-  const body = new ReadableStream<string>({
-    pull(controller) {
-      if (++pulls === 1) {
-        controller.enqueue("a");
-        return;
-      }
-      return new Promise<void>(() => {});
-    },
-    cancel() {
-      cancelled = true;
-    },
-  });
-  const reader = jsxToStream(<div>{body}</div>).getReader();
-  let received = "";
-  while (!received.includes("a")) {
-    received += (await reader.read()).value;
-  }
-  await reader.cancel();
-  await delay(10);
-  assert.ok(cancelled, "source was not cancelled");
 });
 
 test("a failing item cancels the rest of a ReadableStream child", async () => {

@@ -11,9 +11,8 @@ import { toText } from "../utils/to-text.js";
 import { flushAndAwait, flushIfFull, throwIfCancelled, type Writer } from "../utils/writer.js";
 import { attributesToString } from "./attributes-to-string.js";
 import { escapeHTML } from "./escape-entities.js";
-// Circular import, like render-iterables.ts: only used while rendering, never while loading.
+// Circular import: only used while rendering, never while loading.
 import { jsxToString } from "./jsx-to-string.js";
-import { renderAsyncIterable } from "./render-iterables.js";
 
 // Void tags in HTML: without children they are self-closed (e.g. `<br/>`), which is valid
 // in HTML and XML. Other tags without children get a closing tag, since the HTML parser
@@ -268,6 +267,28 @@ async function renderChildrenAsync(
     if (flushed) {
       await flushed;
     }
+  }
+}
+
+/**
+ * Renders the items of an async iterable in order, e.g. an async generator or a `ReadableStream`.
+ * The markup rendered so far is sent before each item is requested, so items stream as they
+ * arrive. When rendering fails or the stream reader cancels, `for await` stops the source
+ * (e.g. an async generator runs its `finally` block, a `ReadableStream` is cancelled).
+ * A cancel takes effect once the pending item arrives: the wait for it isn't interrupted.
+ */
+async function renderAsyncIterable(
+  this: any,
+  iterable: AsyncIterable<JSX.Element>,
+  writer: Writer,
+): Promise<void> {
+  await writer.flush();
+  for await (const item of iterable) {
+    // Don't render or pull more items once the stream reader is gone.
+    throwIfCancelled(writer);
+    // Promise items (e.g. from a `ReadableStream`) are awaited like in arrays.
+    await renderAwaitable.call(this, item, writer);
+    await writer.flush();
   }
 }
 

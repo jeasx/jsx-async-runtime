@@ -16,15 +16,11 @@ export type Writer = {
   buffer: string;
   /** Buffer length that triggers a flush between elements (`Infinity` to never flush early). */
   chunkSize: number;
-  /** Set when the stream reader cancels; rendering stops at the next component. */
-  cancelled: boolean;
   /**
-   * Rejects the pending waits (e.g. for a promise child or the next item of an async iterable)
-   * when the stream reader cancels, so a slow or endless wait doesn't keep the render going.
-   * Each wait adds its reject function and removes it once settled.
-   * Only stream writers have it.
+   * Set when the stream reader cancels. Rendering stops at the next check (e.g. the next
+   * component or item); a wait that is already pending isn't interrupted.
    */
-  waits: Set<(error: Error) => void> | undefined;
+  cancelled: boolean;
   /** Sends the markup rendered so far. */
   flush(): void | Promise<void>;
   /**
@@ -38,12 +34,10 @@ export type Writer = {
  * Creates a writer that collects all markup in the buffer, nothing is sent early.
  */
 export function createStringWriter(): Writer {
-  // `waits` is set, so it isn't inherited from a polluted `Object.prototype`.
   return {
     buffer: "",
     chunkSize: Infinity,
     cancelled: false,
-    waits: undefined,
     flush() {},
     resume() {},
   };
@@ -64,7 +58,6 @@ export function createStreamWriter(
     buffer: "",
     chunkSize,
     cancelled: false,
-    waits: new Set(),
     flush() {
       throwIfCancelled(writer);
       enqueueBuffer(writer, controller);
@@ -98,30 +91,13 @@ export function enqueueBuffer(
 }
 
 /**
- * The error that ends rendering when the stream reader cancels.
- */
-function cancelledError(): Error {
-  return new Error("Stream cancelled");
-}
-
-/**
- * Marks the writer as cancelled when the stream reader is gone: drops the unsent markup,
- * ends a pause and rejects the pending waits (for promises and async iterables),
- * so rendering stops right away.
+ * Marks the writer as cancelled when the stream reader is gone: drops the unsent markup
+ * and ends a pause, so rendering stops at its next check (e.g. the next component).
  */
 export function cancelWriter(writer: Writer): void {
   writer.cancelled = true;
   writer.buffer = "";
-  // Let a paused render continue, so it stops at its next check (e.g. the next component).
   writer.resume();
-  const waits = writer.waits;
-  if (waits) {
-    const error = cancelledError();
-    for (const reject of waits) {
-      reject(error);
-    }
-    waits.clear();
-  }
 }
 
 /**
@@ -129,7 +105,7 @@ export function cancelWriter(writer: Writer): void {
  */
 export function throwIfCancelled(writer: Pick<Writer, "cancelled">): void {
   if (writer.cancelled) {
-    throw cancelledError();
+    throw new Error("Stream cancelled");
   }
 }
 
@@ -146,55 +122,19 @@ export function flushIfFull(writer: Writer): void | Promise<void> {
 /**
  * Sends the markup rendered so far, then waits for `value`
  * and (when the stream reader is behind) for the reader to catch up.
- * `value` may be a function that starts the work, called only after the flush, so the markup
- * so far is sent before e.g. the next item of a source is requested.
  * Both are awaited together, so a rejection of `value` is handled right away.
- * When the stream reader cancels, the wait rejects at once instead of waiting for `value`.
  */
-export function flushAndAwait<T>(
-  writer: Writer,
-  value: PromiseLike<T> | (() => PromiseLike<T>),
-): Promise<T> {
+export function flushAndAwait<T>(writer: Writer, value: PromiseLike<T>): Promise<T> {
   let ready: void | Promise<void>;
   try {
     ready = writer.flush();
   } catch (error) {
     // The flush failed (e.g. the stream was cancelled), so `value` is never awaited.
-    // A function is never called then, so there is nothing to handle.
-    if (typeof value !== "function") {
-      handleRejection(value);
-    }
+    handleRejection(value);
     throw error;
   }
-  const waiting = untilCancelled(writer, typeof value === "function" ? value() : value);
   if (!ready) {
-    return waiting;
-  }
-  return Promise.all([waiting, ready]).then(([$value]) => $value);
-}
-
-/**
- * Waits for `value`, but rejects as soon as the stream reader cancels.
- * Its reject function is kept in `writer.waits` only while waiting, so long renders
- * (e.g. an endless async iterable) don't pile up listeners.
- * A later rejection of `value` is still handled, so it can't crash Node.
- */
-function untilCancelled<T>(writer: Writer, value: PromiseLike<T>): Promise<T> {
-  const waits = writer.waits;
-  if (!waits) {
     return Promise.resolve(value);
   }
-  return new Promise<T>((resolve, reject) => {
-    waits.add(reject);
-    Promise.resolve(value).then(
-      ($value) => {
-        waits.delete(reject);
-        resolve($value);
-      },
-      (error) => {
-        waits.delete(reject);
-        reject(error);
-      },
-    );
-  });
+  return Promise.all([value, ready]).then(([$value]) => $value);
 }
