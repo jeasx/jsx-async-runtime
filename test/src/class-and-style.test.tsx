@@ -45,9 +45,3 @@ test("class and style from a userland helper", () => {
     `<div class="a c" style="color: red"></div>`,
   );
 });
-
-test("class and style as promises are awaited", () =>
-  equal(
-    <div class={Promise.resolve("a b")} style={Promise.resolve("color: red")} />,
-    `<div class="a b" style="color: red"></div>`,
-  ));

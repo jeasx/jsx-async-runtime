@@ -64,12 +64,6 @@ test("true attributes get an empty value", () =>
     `<input disabled="" data-a=""/>`,
   ));
 
-test("promise attributes, including true", () =>
-  equalXML(
-    <link href={Promise.resolve("/feed")} data-x={Promise.resolve(true)} />,
-    `<link href="/feed" data-x=""/>`,
-  ));
-
 test("text and attributes are escaped like in HTML", () =>
   equalXML(
     <title lang={`"x" & 'y'`}>{"<b> & </b>"}</title>,

@@ -2,8 +2,8 @@ import { Layout } from "../layout.js";
 import { cx } from "../cx.js";
 
 // A dashboard that starts all its requests up front and passes the promises down,
-// as the README recommends for loading data in parallel: as props of async components,
-// as promise children and as promise attributes.
+// as the README recommends for loading data in parallel: as props of async components
+// and as promise children.
 
 // Resolves right away, so the case measures the runtime's promise handling, not timers.
 const load = (value) => Promise.resolve(value);
@@ -105,7 +105,9 @@ export function Dashboard() {
   return (
     <Layout title="Dashboard">
       <header class="toolbar">
-        <img src={user.then((u) => u.avatar)} alt="" width={32} height={32} />
+        {user.then((u) => (
+          <img src={u.avatar} alt="" width={32} height={32} />
+        ))}
         <UserMenu user={user} />
       </header>
       <section class="stats">

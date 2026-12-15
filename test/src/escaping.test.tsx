@@ -199,7 +199,7 @@ test("a polluted Object.prototype adds no attributes and no raw markup", async (
   try {
     await equal(
       <div class="a" style="color: red">
-        <p title={Promise.resolve("t")}>text</p>
+        <p title="t">text</p>
         {html("<b>raw</b>")}
       </div>,
       `<div class="a" style="color: red"><p title="t">text</p><b>raw</b></div>`,

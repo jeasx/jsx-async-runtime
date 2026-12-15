@@ -94,7 +94,7 @@ async function Todos() {
 console.log(await jsxToString(<Todos />));
 ```
 
-Promises passed as children or attribute values are awaited as well, e.g. `<div>{loadGreeting()}</div>` or `<img src={loadImageUrl()} />`. All promise attributes of a tag are awaited in parallel. The output order always matches the order in your JSX.
+Promises passed as children are awaited as well, e.g. `<div>{loadGreeting()}</div>`. The output order always matches the order in your JSX. Attribute values aren't awaited: a promise as an attribute value fails the render with a `TypeError`, so await it in the component first, e.g. `<img src={await loadImageUrl()} />`.
 
 Besides arrays, any other iterable can be used as children, e.g. a `Set`, a generator or `users.values().map((user) => <li>{user.name}</li>)`. Components may return them as well. Generators and other iterators are read when they are rendered and can be read only once, so render each one only once. They are read one item at a time, so `jsxToStream` sends a long generator as it goes instead of reading all of it first. If rendering fails or the stream reader cancels, a generator is stopped like a `for...of` loop does on `break`, so it runs its `finally` block.
 
@@ -159,7 +159,7 @@ async function UserCard({ user }) {
 
 Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. Promises inside an array prop (e.g. `users={[loadUser(1), loadUser(2)]}`) or inside an object prop, up to 5 levels of nested objects deep (e.g. `data={{ profile: { user } }}`), are covered too. Objects inside arrays, `Set`s or `Map`s aren't checked, so passing large data stays cheap. Pass promises nested like that (e.g. `users={[{ avatar }]}`) or deeper as their own prop: if one of them rejects and nothing awaits it (e.g. because the render failed earlier), Node reports an unhandled rejection. Arrays, `Set`s and `Map`s are checked, but iterators are not, since checking would use them up: pass `[...map.values()]` instead of `map.values()` when the values are promises that are already running.
 
-`jsxToString` returns a plain `string` as long as rendering never had to wait, and a `Promise<string>` as soon as it waits for anything: an async component, a promise (as a child or an attribute value) or an async iterable. Using `await` works in both cases.
+`jsxToString` returns a plain `string` as long as rendering never had to wait, and a `Promise<string>` as soon as it waits for anything: an async component, a promise child or an async iterable. Using `await` works in both cases.
 
 `jsxToString` never throws. If a component throws (sync or async), it returns a rejected promise, so one `try`/`catch` around `await` handles all errors:
 
@@ -249,7 +249,7 @@ Attributes use their HTML names (`class`, `for`, `onclick`), not the React names
 | `false`, `null`, `undefined`                    | nothing                                                       |
 | function or symbol                              | nothing                                                       |
 | element or `html()`, e.g. `title={<b />}`       | nothing                                                       |
-| promise, e.g. `title={loadTitle()}`             | awaited, then rendered like its value                         |
+| promise, e.g. `title={loadTitle()}`             | fails the render with a `TypeError`, await it first           |
 | plain object or array                           | JSON, e.g. `data-config="{&quot;a&quot;:1}"`                  |
 | bytes, e.g. a `Buffer`                          | fails the render with a `TypeError`, like bytes as children   |
 | `Map`, `Set` or other object without `toString` | nothing                                                       |
@@ -261,7 +261,7 @@ The table shows how values render at runtime. TypeScript is stricter: known attr
 
 The table applies to the attribute value itself. Values nested in an object or array attribute are converted by `JSON.stringify` and follow its rules instead: a `Map` or `Set` becomes `{}`, a `Uint8Array` becomes `{"0":104,"1":105}`, a `Buffer` becomes `{"type":"Buffer","data":[104,105]}`, a `Date` becomes its ISO string, and BigInts become strings. Functions and elements are left out of objects and become `null` in arrays. Convert such values first, e.g. `data-tags={[...tags]}` for a `Set`. An object that contains itself (e.g. a row that references its parent) can't be converted and fails the render with a `TypeError`, like `JSON.stringify` does.
 
-Only a promise passed as the attribute value itself is awaited. A promise nested in an object or array attribute (e.g. `data-ids={[loadId()]}`) fails the render with a `TypeError`, so await it first.
+A promise nested in an object or array attribute (e.g. `data-ids={[loadId()]}`) fails the render with a `TypeError` too, so await it first.
 
 Void tags like `<br />`, `<img />` or `<meta />` without children are self-closed, e.g. `<br/>`. Other tags always get a closing tag, e.g. `<div></div>`, since an HTML parser reads `<div/>` as a start tag. Void tags with children are rendered as written, e.g. `<link>https://example.com/</link>`, which is needed in XML. Void tags are recognized in lowercase, uppercase and capitalized (`br`, `BR`, `Br`), but not in other mixed case like `bR`.
 

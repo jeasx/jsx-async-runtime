@@ -49,11 +49,10 @@ test("thenables type-check wherever promises do", () => {
   const Card = ({ children }: { children: JSX.Element }) => <div>{children}</div>;
   return equal(
     <>
-      <img src={thenable("a.png")} alt={thenable(null)} />
       <Card>{thenable("b")}</Card>
       {createElement("p", null, thenable("c"))}
     </>,
-    `<img src="a.png"/><div>b</div><p>c</p>`,
+    `<div>b</div><p>c</p>`,
   );
 });
 

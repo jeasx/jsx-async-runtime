@@ -869,17 +869,14 @@ declare global {
       zoomAndPan?: "disable" | "magnify";
     }
 
-    // Every attribute also accepts `null`, which renders nothing like `undefined`,
-    // and a promise (or any thenable), which is awaited before the tag is rendered.
-    type AwaitableAttributes<T> = T extends object
-      ? { [K in keyof T]: T[K] | null | PromiseLike<T[K] | null> }
-      : T;
-    type AwaitableElements = {
-      [E in keyof IntrinsicElementAttributes]: AwaitableAttributes<IntrinsicElementAttributes[E]>;
+    // Every attribute also accepts `null`, which renders nothing like `undefined`.
+    type NullableAttributes<T> = T extends object ? { [K in keyof T]: T[K] | null } : T;
+    type NullableElements = {
+      [E in keyof IntrinsicElementAttributes]: NullableAttributes<IntrinsicElementAttributes[E]>;
     };
 
     // An interface, so projects can add their own elements by declaration merging.
-    interface IntrinsicElements extends AwaitableElements {}
+    interface IntrinsicElements extends NullableElements {}
 
     interface IntrinsicElementAttributes {
       [key: string]: unknown; // Allow unknown elements

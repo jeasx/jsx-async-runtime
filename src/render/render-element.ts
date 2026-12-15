@@ -165,14 +165,7 @@ function renderTagElement(
   if (!isValidTagName(tag)) {
     return;
   }
-  const attributes = attributesToString(props);
-  if (typeof attributes !== "string") {
-    // Promise attributes: send the markup so far while they load.
-    return flushAndAwait(writer, attributes).then(($attributes) =>
-      renderTag.call(this, tag, $attributes, children, writer),
-    );
-  }
-  return renderTag.call(this, tag, attributes, children, writer);
+  return renderTag.call(this, tag, attributesToString(props), children, writer);
 }
 
 /**

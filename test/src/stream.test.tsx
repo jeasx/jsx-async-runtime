@@ -40,18 +40,6 @@ test("stream flushes before waiting for async components", async () =>
     [`<main><h1>Title</h1>`, `<div>a</div><hr/>`, `b<footer></footer></main>`],
   ));
 
-test("stream sends markup before a promise attribute", async () => {
-  const chunks = await streamToChunks(
-    jsxToStream(
-      <main>
-        <h1>head</h1>
-        <img src={delay(5, "a.png")} />
-      </main>,
-    ),
-  );
-  assert.deepStrictEqual(chunks, [`<main><h1>head</h1>`, `<img src="a.png"/></main>`]);
-});
-
 test("stream sends async iterable items as they arrive", async () => {
   async function* items() {
     yield <li>1</li>;

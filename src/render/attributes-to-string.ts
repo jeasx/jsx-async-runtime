@@ -13,20 +13,16 @@ import { escapeHTML } from "./escape-entities.js";
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 
 /**
- * Renders the attributes of a tag. Returns a promise only when an attribute value is a promise:
- * then all promise values are awaited in parallel and rendered like their resolved values.
+ * Renders the attributes of a tag. A promise value fails the render with a `TypeError`,
+ * see promiseError().
  */
-export function attributesToString(props: Record<string, unknown>): string | Promise<string> {
+export function attributesToString(props: Record<string, unknown>): string {
   let result = "";
   for (const key in props) {
     if (!hasOwnProperty.call(props, key) || !isAttribute(key)) {
       continue;
     }
-    const value = props[key];
-    if (isPromise(value)) {
-      return renderRestAsync(result, props, key);
-    }
-    const str = attributeToString(key, value);
+    const str = attributeToString(key, props[key]);
     if (str !== "") {
       result += result !== "" ? ` ${str}` : str;
     }
@@ -35,18 +31,15 @@ export function attributesToString(props: Record<string, unknown>): string | Pro
 }
 
 /**
- * Renders the attributes from `from` (the first promise) on, once their promises resolved,
- * after the ones already rendered, which are kept instead of rendered again. A separate
- * function, so the hot loop above captures no variables in a closure (V8 keeps them in
- * a slower context).
+ * The error for a promise in an attribute, which is never awaited. Its rejection was handled
+ * when the element was created (one level deep in objects) or is handled here, see
+ * valueToStringTransformer(), so it can't crash Node.
  */
-async function renderRestAsync(
-  rendered: string,
-  props: Record<string, unknown>,
-  from: string,
-): Promise<string> {
-  const rest = attributesToString(await resolveAttributes(props, from)) as string;
-  return rendered !== "" && rest !== "" ? `${rendered} ${rest}` : rendered + rest;
+function promiseError(): TypeError {
+  return new TypeError(
+    "A promise can't be rendered as an attribute value. Await it in the component first, " +
+      "e.g. `const src = await loadSrc();` and then `<img src={src} />`.",
+  );
 }
 
 // An attribute name must not be empty and
@@ -58,44 +51,6 @@ function isAttribute(key: string): boolean {
   return key !== "children" && key !== "key" && isValidAttributeName(key);
 }
 
-/**
- * Returns a copy of the attributes from `from` on, with all promise values awaited.
- * Rejects with the first error, like a promise child does.
- */
-async function resolveAttributes(
-  props: Record<string, unknown>,
-  from: string,
-): Promise<Record<string, unknown>> {
-  // Without a prototype, an own `__proto__` key (e.g. from spread JSON) is set as an attribute
-  // like in the sync path, instead of calling the prototype setter and getting lost.
-  const resolved: Record<string, unknown> = Object.create(null);
-  const pending: Promise<void>[] = [];
-  let started = false;
-  for (const key in props) {
-    if (!hasOwnProperty.call(props, key) || !isAttribute(key)) {
-      continue;
-    }
-    if (!started) {
-      if (key !== from) {
-        continue;
-      }
-      started = true;
-    }
-    const value = props[key];
-    // Assigned in prop order, so attributes render in the order they were written.
-    resolved[key] = value;
-    if (isPromise(value)) {
-      pending.push(
-        Promise.resolve(value).then(($value) => {
-          resolved[key] = $value;
-        }),
-      );
-    }
-  }
-  await Promise.all(pending);
-  return resolved;
-}
-
 function attributeToString(key: string, value: unknown): string {
   if (typeof value === "string") {
     return `${key}="${escapeHTML(value)}"`;
@@ -105,6 +60,9 @@ function attributeToString(key: string, value: unknown): string {
   }
   if (rendersNothing(value)) {
     return "";
+  }
+  if (isPromise(value)) {
+    throw promiseError();
   }
   if (typeof value === "object") {
     const prototype = Object.getPrototypeOf(value);
@@ -145,16 +103,13 @@ function valueToStringTransformer(_key: string, value: unknown): unknown {
   if (typeof value === "bigint") {
     return String(value);
   }
-  // Only promise attribute values are awaited. A nested promise would render as `{}`, so fail
-  // instead. jsx() only guards promises one level deep in a plain object, so one nested deeper
-  // (e.g. in `data={[{ p }]}`) is marked as handled here, since nobody awaits it anymore.
+  // A nested promise would render as `{}`, so fail like a promise attribute value.
+  // jsx() only guards promises one level deep in a plain object, so one nested deeper
+  // (e.g. in `data={[{ p }]}`) is marked as handled here, since nobody awaits it.
   // No extra walk: JSON.stringify already visits it.
   if (isPromise(value)) {
     handleRejection(value);
-    throw new TypeError(
-      "A promise nested in an object or array attribute can't be rendered. " +
-        "Await it first, or pass it as the attribute value itself.",
-    );
+    throw promiseError();
   }
   // Nested elements are left out like functions: dropped from objects, `null` in arrays.
   return isJsxNode(value) ? undefined : value;

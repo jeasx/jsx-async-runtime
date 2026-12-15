@@ -18,6 +18,16 @@ Removes rarely used features to make the runtime smaller and simpler, and render
   - A `Buffer`: `buffer.toString("utf8")`.
 
   In TypeScript, `html()` accepts `string | AsyncIterable<string>`, so passing a byte stream such as `response.body` no longer type-checks. A `this.jsxToString` override gets bytes as they are instead of decoded text. Bytes from another realm (e.g. a `node:vm` context or a Jest environment) aren't recognized anymore and render as a list of numbers (e.g. `104105`). Like other objects from another realm, convert them first.
+- **Promise attributes are no longer awaited:** a promise (or any thenable) as an attribute value, e.g. `<img src={loadImageUrl()} />`, fails the render with a `TypeError` instead of being awaited. Await it in the component first, e.g. `<img src={await loadImageUrl()} />`. For several values, await them together, so they still load in parallel:
+
+  ```jsx
+  async function Avatar({ id }) {
+    const [src, alt] = await Promise.all([loadSrc(id), loadAlt(id)]);
+    return <img src={src} alt={alt} />;
+  }
+  ```
+
+  In TypeScript, attributes no longer accept `PromiseLike` values. A promise that rejects before rendering gets to it still can't crash Node.
 - **Unread streams are left alone:** when a render fails, a stream child that rendering never got to (e.g. a `fetch()` body after an earlier sibling threw, or a child of a tag with an invalid name) is no longer cancelled, and an unread Node.js stream is no longer destroyed. Streams that are being read are still stopped when rendering fails or the reader cancels. An unread `fetch()` body keeps its connection until it is garbage-collected.
 
   Pass Node.js streams as `Readable.toWeb(stream)`: a Node.js stream that fails (e.g. a missing file) while nothing listens for its errors crashes Node with an unhandled `'error'` event. This already happened before when it failed before rendering got to it, also in a render that succeeds; `Readable.toWeb()` prevents it in all cases.

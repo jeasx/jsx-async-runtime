@@ -38,7 +38,7 @@ export function jsx(tag: JSX.ElementType, props?: ElementProps, _key?: unknown):
   // a single child as is (e.g. a string or a render prop), several children as an array,
   // and no `children` prop without children.
 
-  // Promise props (children, component props and attributes) are only awaited
+  // Promise props (children and component props) are only awaited
   // once earlier siblings have rendered, so they may reject before that.
   // Own props only, so values inherited from a polluted `Object.prototype` aren't walked
   // for every element.

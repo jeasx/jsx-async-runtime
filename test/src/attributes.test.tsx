@@ -1,7 +1,6 @@
 import { createElement as classicCreateElement, html } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import Timeout from "./components/Timeout.js";
 import { delay } from "./helpers/delay.js";
 import { equal } from "./helpers/equal.js";
 import { rejects } from "./helpers/rejects.js";
@@ -39,9 +38,6 @@ test("elements and html() as attribute values render nothing", () =>
     }),
     `<div data-config="{&quot;a&quot;:1,&quot;list&quot;:[null,2]}"></div>`,
   ));
-
-test("promise attribute resolving to an element renders nothing", () =>
-  equal(classicCreateElement("div", { title: delay(1, <b>x</b>), id: "a" }), `<div id="a"></div>`));
 
 test("bigint attribute", () => equal(<div data-n={10n} />, `<div data-n="10"></div>`));
 
@@ -128,75 +124,56 @@ test("custom element with aria and data attributes", () =>
     `<my-element aria-label="x" data-id="1"></my-element>`,
   ));
 
-test("promise attributes are awaited", () =>
-  equal(
-    <div
-      id="a"
-      title={delay(5, "<t>")}
-      class={Promise.resolve("b c")}
-      style={Promise.resolve("color: red")}
-      hidden={Promise.resolve(true)}
-      data-x={delay(1, { y: 1 })}
-      data-none={Promise.resolve(undefined)}
-    >
-      x
-    </div>,
-    `<div id="a" title="&lt;t&gt;" class="b c" style="color: red" hidden="" data-x="{&quot;y&quot;:1}">x</div>`,
-  ));
-
-test("own __proto__ attribute renders the same with promise attributes", async () => {
-  // Spreading parsed JSON gives an own `__proto__` key; a promise attribute must not drop it.
+test("own __proto__ attribute is rendered", () => {
+  // Spreading parsed JSON gives an own `__proto__` key.
   const props = JSON.parse(`{"__proto__":"x","id":"a"}`);
-  await equal(<div {...props} />, `<div __proto__="x" id="a"></div>`);
-  await equal(
-    <div {...props} title={Promise.resolve("t")} />,
-    `<div __proto__="x" id="a" title="t"></div>`,
-  );
+  return equal(<div {...props} />, `<div __proto__="x" id="a"></div>`);
 });
 
-test("promise attribute on void tag and with thenable", () =>
-  equal(
-    // Built with createElement, since the attribute types only allow promises.
-    classicCreateElement("img", {
-      src: { then: (resolve: (value: string) => void) => resolve("a.png") },
-      alt: "",
-    }),
-    `<img src="a.png" alt=""/>`,
+const PROMISE_ERROR =
+  "A promise can't be rendered as an attribute value. Await it in the component first, " +
+  "e.g. `const src = await loadSrc();` and then `<img src={src} />`.";
+
+// Built with createElement, since the attribute types don't allow promises.
+test("promise attribute rejects", () =>
+  rejects(() => classicCreateElement("img", { src: Promise.resolve("a.png") }), PROMISE_ERROR));
+
+test("thenable attribute rejects without calling then()", async () => {
+  let thenCalled = false;
+  const thenable = {
+    then() {
+      thenCalled = true;
+    },
+  };
+  await rejects(() => classicCreateElement("img", { src: thenable }), PROMISE_ERROR);
+  assert.strictEqual(thenCalled, false);
+});
+
+test("several promise attributes reject, also when they reject themselves", () =>
+  rejects(
+    () =>
+      classicCreateElement("img", {
+        alt: "",
+        src: Promise.resolve("a.png"),
+        title: Promise.reject(new Error("title")),
+        width: delay(5).then(() => Promise.reject(new Error("width"))),
+      }),
+    PROMISE_ERROR,
   ));
-
-test("promise attribute waits for earlier siblings", () =>
-  equal(
-    <p>
-      <Timeout ms={10}>a</Timeout>
-      <span title={Promise.resolve("t")}>b</span>
-      <span title={delay(1, "u")}>c</span>
-    </p>,
-    `<p><div>a</div><span title="t">b</span><span title="u">c</span></p>`,
-  ));
-
-test("rejected promise attribute rejects", () =>
-  rejects(() => <div title={delay(5).then(() => Promise.reject(new Error("attr")))} />, "attr"));
-
-const NESTED_PROMISE_ERROR =
-  "A promise nested in an object or array attribute can't be rendered. " +
-  "Await it first, or pass it as the attribute value itself.";
 
 test("promise nested in an array attribute rejects", () =>
-  rejects(() => <div data-x={[1, Promise.resolve(2)]} />, NESTED_PROMISE_ERROR));
+  rejects(() => <div data-x={[1, Promise.resolve(2)]} />, PROMISE_ERROR));
 
 test("promise nested in an object attribute rejects", () =>
-  rejects(() => <div data-x={{ a: { b: Promise.resolve(1) } }} />, NESTED_PROMISE_ERROR));
-
-test("promise nested in what a promise attribute resolves to rejects", () =>
-  rejects(() => <div data-x={delay(1, { a: Promise.resolve(1) })} />, NESTED_PROMISE_ERROR));
+  rejects(() => <div data-x={{ a: { b: Promise.resolve(1) } }} />, PROMISE_ERROR));
 
 test("rejected promise nested in an attribute rejects instead of being lost", () =>
-  rejects(() => <div data-x={[Promise.reject(new Error("nested"))]} />, NESTED_PROMISE_ERROR));
+  rejects(() => <div data-x={[Promise.reject(new Error("nested"))]} />, PROMISE_ERROR));
 
 // jsx() only guards promises one level deep in a plain object. Deeper ones are marked as handled
 // when the render fails on them, so they can't crash Node (rejects() waits for that).
 test("rejected promise nested deeper in an attribute doesn't crash", () =>
-  rejects(() => <div data-x={[{ p: Promise.reject(new Error("deep")) }]} />, NESTED_PROMISE_ERROR));
+  rejects(() => <div data-x={[{ p: Promise.reject(new Error("deep")) }]} />, PROMISE_ERROR));
 
 test("props that aren't rendered as attributes are not awaited", async () => {
   const never = Promise.reject(new Error("never awaited"));
@@ -212,7 +189,7 @@ test("props that aren't rendered as attributes are not awaited", async () => {
       key: never,
       "bad name": never,
       onclick: thenableFunction,
-      title: delay(1, "t"),
+      title: "t",
     }),
     `<div title="t"></div>`,
   );
