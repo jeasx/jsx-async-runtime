@@ -78,8 +78,5 @@ export function html(
 }
 
 export const jsxs = jsx;
-export const _jsx = jsx;
-export const _jsxs = jsx;
 
 export const Fragment = "";
-export const _Fragment = Fragment;
