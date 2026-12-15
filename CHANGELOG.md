@@ -2,7 +2,15 @@
 
 ## Unreleased
 
-Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. Apps that render plain HTML, don't pass streams to `html()`, don't render long generators and don't use bytes or Node.js streams as children mostly need to update snapshot tests for the new markup (`hidden=""`, `<br/>`).
+Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. The runtime (without its JSX types) has less than half the code of 3.2.1. Removed are:
+
+- streams of markup in `html()` and rendering bytes as text,
+- awaiting promises as attribute values,
+- reading sync generators one item at a time,
+- 16 KB chunks and backpressure in `jsxToStream`, and interrupting pending waits when its reader cancels,
+- the `jsxXML` option and the `_jsx`, `_jsxs` and `_Fragment` exports.
+
+Most apps only need to update snapshot tests for the new markup (`hidden=""`, `<br/>`). Check the breaking changes below if you pass streams to `html()`, render bytes or Node.js streams, pass promises as attribute values, render long or endless sync generators, or stream very large pages to slow clients. The other changes only affect unusual setups.
 
 ### Breaking changes
 
