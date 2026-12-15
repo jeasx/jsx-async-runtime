@@ -184,7 +184,7 @@ test("a polluted Object.prototype adds no children", async () => {
         <br />
         <></>
       </div>,
-      `<div><p></p><br></div>`,
+      `<div><p></p><br/></div>`,
     );
   } finally {
     delete (Object.prototype as any).children;

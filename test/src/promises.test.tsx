@@ -53,7 +53,7 @@ test("thenables type-check wherever promises do", () => {
       <Card>{thenable("b")}</Card>
       {createElement("p", null, thenable("c"))}
     </>,
-    `<img src="a.png"><div>b</div><p>c</p>`,
+    `<img src="a.png"/><div>b</div><p>c</p>`,
   );
 });
 

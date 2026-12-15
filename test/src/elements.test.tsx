@@ -30,10 +30,10 @@ test("void tags", () =>
       <link href="/" />
       <input type="text" />
     </>,
-    `<hr><br><img src="src" alt=""><link href="/"><input type="text">`,
+    `<hr/><br/><img src="src" alt=""/><link href="/"/><input type="text"/>`,
   ));
 
-test("void tags ignore children", () => {
+test("void tags keep their children", () => {
   let called = false;
   const Child = () => {
     called = true;
@@ -46,8 +46,8 @@ test("void tags ignore children", () => {
         <Child />
       </img>
     </>,
-    `<br><img src="src">`,
-  ).then(() => assert.equal(called, false));
+    `<br>text</br><img src="src">x</img>`,
+  ).then(() => assert.equal(called, true));
 });
 
 test("uppercase and capitalized void tags are void too", () =>
@@ -59,7 +59,7 @@ test("uppercase and capitalized void tags are void too", () =>
       {classicCreateElement("Br")}
       {classicCreateElement("Img", { src: "src" }, "text")}
     </>,
-    `<BR><IMG src="src"><Br><Img src="src">`,
+    `<BR/><IMG src="src">text</IMG><Br/><Img src="src">text</Img>`,
   ));
 
 test("doctype declaration", () =>
@@ -72,7 +72,7 @@ test("doctype declaration", () =>
         </head>
       </html>
     </>,
-    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"></head></html>`,
+    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/></head></html>`,
   ));
 
 test("valid tag names are kept", () =>
@@ -93,4 +93,107 @@ test("invalid tag names are skipped", () =>
       )}
     </p>,
     `<p></p>`,
+  ));
+
+test("content of <pre>, <textarea> and <listing> is rendered as it is", () =>
+  equal(
+    <>
+      <pre>{"\nx"}</pre>
+      <textarea>y</textarea>
+      {classicCreateElement("listing", null, "z")}
+    </>,
+    `<pre>\nx</pre><textarea>y</textarea><listing>z</listing>`,
+  ));
+
+test("self-closed non-void tags get a closing tag", () =>
+  equal(
+    <>
+      <div />
+      <script src="a.js" />
+      <textarea name="a" />
+      <p></p>
+    </>,
+    `<div></div><script src="a.js"></script><textarea name="a"></textarea><p></p>`,
+  ));
+
+test("a complete HTML document", () =>
+  equal(
+    <>
+      {html("<!DOCTYPE html>")}
+      <html lang="en">
+        <head>
+          <meta charset="utf-8" />
+          <link rel="stylesheet" href="/a.css" />
+          <title>A &amp; B</title>
+          <script src="/a.js" defer />
+        </head>
+        <body>
+          <img src="a.png" alt="" />
+          <br />
+          <input type="checkbox" checked />
+          <svg viewBox="0 0 10 10">
+            <circle cx="5" cy="5" r="4" />
+          </svg>
+          <pre>{"a\nb"}</pre>
+        </body>
+      </html>
+    </>,
+    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><link rel="stylesheet" href="/a.css"/>` +
+      `<title>A &amp; B</title><script src="/a.js" defer=""></script></head><body><img src="a.png" alt=""/>` +
+      `<br/><input type="checkbox" checked=""/><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"></circle></svg>` +
+      `<pre>a\nb</pre></body></html>`,
+  ));
+
+// Every HTML void tag is self-closed, which is valid in HTML and XML.
+const VOID_TAGS = [
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+];
+
+test("all void tags without children are self-closed", () =>
+  equal(
+    <>{VOID_TAGS.map((tag) => classicCreateElement(tag, { id: "a" }))}</>,
+    VOID_TAGS.map((tag) => `<${tag} id="a"/>`).join(""),
+  ));
+
+// Non-void tags that are often written self-closed in JSX. The HTML parser reads `<x/>`
+// as a start tag for them, so they must get a closing tag.
+const NON_VOID_TAGS = [
+  "a",
+  "canvas",
+  "circle",
+  "div",
+  "i",
+  "iframe",
+  "noscript",
+  "object",
+  "path",
+  "script",
+  "select",
+  "span",
+  "style",
+  "svg",
+  "td",
+  "template",
+  "textarea",
+  "title",
+  "video",
+];
+
+test("non-void tags without children are closed", () =>
+  equal(
+    <>{NON_VOID_TAGS.map((tag) => classicCreateElement(tag, { id: "a" }))}</>,
+    NON_VOID_TAGS.map((tag) => `<${tag} id="a"></${tag}>`).join(""),
   ));

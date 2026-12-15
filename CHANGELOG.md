@@ -2,7 +2,12 @@
 
 ## 3.3.0 - Unreleased
 
-- Boolean attributes are now rendered with an empty string as their value (e.g. `hidden=""` instead of `hidden`). This is valid in both HTML and XML, but the resulting markup differs slightly from previous versions, so you may need to update your tests.
+- HTML and XML are rendered the same way, so the `jsxXML` context option is no longer needed and is ignored. The markup is valid in both:
+  - Boolean attributes are now rendered with an empty string as their value (e.g. `hidden=""` instead of `hidden`).
+  - Void tags without children are self-closed, e.g. `<br/>` instead of `<br>`.
+  - Void tags with children keep them, e.g. `<link>https://example.com/</link>` instead of `<link>`.
+  - Other tags are always closed, also when empty. If you used `jsxXML: true`, an empty `<entry />` now renders as `<entry></entry>` instead of `<entry/>`, which means the same in XML.
+  - No newline is written after the start tag of `<pre>`, `<textarea>` and `<listing>` anymore: their content is rendered as it is. An HTML parser drops a newline right after the start tag, so prefix content that starts with a newline with another one.
 
 ## 3.2.1 - 2026-12-14
 

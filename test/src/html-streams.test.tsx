@@ -210,8 +210,8 @@ test("an unread Node.js readable stream in html() is destroyed when rendering fa
   }
 });
 
-test("an html() stream in a void or invalid tag is cancelled", async () => {
-  for (const tag of ["br", "1x"]) {
+test("an html() stream in an invalid tag is cancelled", async () => {
+  for (const tag of ["1x"]) {
     let reason: Error | undefined;
     const stream = new ReadableStream({
       cancel(r: Error) {
@@ -219,7 +219,7 @@ test("an html() stream in a void or invalid tag is cancelled", async () => {
       },
     });
     const Tag = tag as any;
-    assert.strictEqual(await jsxToString(<Tag>{html(stream)}</Tag>), tag === "br" ? "<br>" : "");
+    assert.strictEqual(await jsxToString(<Tag>{html(stream)}</Tag>), "");
     await delay(5);
     assert.match(reason?.message ?? "", /are not rendered/);
   }

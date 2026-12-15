@@ -111,7 +111,7 @@ test("invalid attribute names are skipped", () => {
     "": "1",
     id: "ok",
   };
-  return equal(<img {...props} />, `<img id="ok">`);
+  return equal(<img {...props} />, `<img id="ok"/>`);
 });
 
 test("framework attribute names are kept", () => {
@@ -161,7 +161,7 @@ test("promise attribute on void tag and with thenable", () =>
       src: { then: (resolve: (value: string) => void) => resolve("a.png") },
       alt: "",
     }),
-    `<img src="a.png" alt="">`,
+    `<img src="a.png" alt=""/>`,
   ));
 
 test("promise attribute waits for earlier siblings", () =>

@@ -16,10 +16,10 @@ function foreignBytes(content: string | number[]): Uint8Array {
 }
 
 test("bytes render as escaped UTF-8 text", () =>
-  equal(<pre>{Buffer.from("a < b ü")}</pre>, `<pre>\na &lt; b ü</pre>`));
+  equal(<pre>{Buffer.from("a < b ü")}</pre>, `<pre>a &lt; b ü</pre>`));
 
 test("Uint8Array renders as UTF-8 text", () =>
-  equal(<pre>{new TextEncoder().encode("€ & co")}</pre>, `<pre>\n€ &amp; co</pre>`));
+  equal(<pre>{new TextEncoder().encode("€ & co")}</pre>, `<pre>€ &amp; co</pre>`));
 
 test("bytes as top-level element", () => equal(Buffer.from("ü"), `ü`));
 
@@ -29,7 +29,7 @@ test("component returning bytes", () => {
     <pre>
       <File />
     </pre>,
-    `<pre>\n&lt;x&gt;</pre>`,
+    `<pre>&lt;x&gt;</pre>`,
   );
 });
 
@@ -38,7 +38,7 @@ test("other typed arrays render like arrays of numbers", () =>
 
 test("byte stream renders as escaped UTF-8 text", () =>
   // A `fetch()` body is a stream of bytes, like this one.
-  equal(() => <pre>{new Response("héllo <b>").body}</pre>, `<pre>\nhéllo &lt;b&gt;</pre>`));
+  equal(() => <pre>{new Response("héllo <b>").body}</pre>, `<pre>héllo &lt;b&gt;</pre>`));
 
 test("character split between byte chunks", () => {
   // "ü" is 0xc3 0xbc in UTF-8.
@@ -202,7 +202,7 @@ test("override gets bytes split before a promise as text", async () => {
 });
 
 test("bytes from another realm render as escaped UTF-8 text", () =>
-  equal(<pre>{foreignBytes("a < b ü")}</pre>, `<pre>\na &lt; b ü</pre>`));
+  equal(<pre>{foreignBytes("a < b ü")}</pre>, `<pre>a &lt; b ü</pre>`));
 
 test("bytes from another realm as top-level element", () => equal(foreignBytes("ü"), `ü`));
 

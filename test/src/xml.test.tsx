@@ -5,16 +5,16 @@ import { equal } from "./helpers/equal.js";
 import type { Renderable } from "./helpers/renderers.js";
 import { streamToChunks } from "./helpers/stream-to-chunks.js";
 
-// Renders with both renderers in XML mode, so a test can check that they agree.
+// Renders with both renderers, so a test can check that they agree.
 async function equalXML(jsx: Renderable | (() => Renderable), str: string, context = {}) {
   const createJsx = typeof jsx === "function" ? jsx : () => jsx;
   assert.strictEqual(
-    await jsxToString.call({ ...context, jsxXML: true }, createJsx()),
+    await jsxToString.call(context, createJsx()),
     str,
     "jsxToString",
   );
   assert.strictEqual(
-    (await streamToChunks(jsxToStream.call({ ...context, jsxXML: true }, createJsx()))).join(""),
+    (await streamToChunks(jsxToStream.call(context, createJsx()))).join(""),
     str,
     "jsxToStream",
   );
@@ -29,14 +29,14 @@ test("tags that are void in HTML keep their children", () =>
     `<channel><link>https://example.com/</link><source url="https://example.com/rss">Example</source></channel>`,
   ));
 
-test("tags without children are self-closed", () =>
+test("void tags without children are self-closed, others are closed", () =>
   equalXML(
     <feed>
       <link href="/feed" rel="self" />
       <entry></entry>
       <br />
     </feed>,
-    `<feed><link href="/feed" rel="self"/><entry/><br/></feed>`,
+    `<feed><link href="/feed" rel="self"/><entry></entry><br/></feed>`,
   ));
 
 test("tags with children that render nothing are closed", () =>
@@ -119,54 +119,13 @@ test("async children and components", () => {
   );
 });
 
-test("a component can switch XML mode on for the tags it renders", async () => {
-  function Feed(this: { jsxXML?: boolean }) {
-    this.jsxXML = true;
-    return (
-      <channel>
-        <link>https://example.com/</link>
-      </channel>
-    );
-  }
-  await equal(<Feed />, `<channel><link>https://example.com/</link></channel>`);
-});
-
-test("only true switches XML mode on", async () => {
-  for (const jsxXML of ["true", 1, {}]) {
-    assert.strictEqual(
-      await jsxToString.call({ jsxXML }, <link>x</link>),
-      `<link>`,
-      String(jsxXML),
-    );
-  }
-});
-
-test("XML mode is off by default", () => equal(<link>x</link>, `<link>`));
-
-test("XML mode from a polluted Object.prototype is ignored", async () => {
-  (Object.prototype as any).jsxXML = true;
-  try {
-    await equal(
-      <div>
-        <br />
-        <script src="a.js"></script>
-      </div>,
-      `<div><br><script src="a.js"></script></div>`,
-    );
-    // An own `jsxXML` still counts.
-    await equalXML(<br />, `<br/>`);
-  } finally {
-    delete (Object.prototype as any).jsxXML;
-  }
-});
-
-test("a this.jsxToString override and nested renders use XML mode", () =>
+test("a this.jsxToString override and nested renders", () =>
   equalXML(
     <channel>
       <link>a</link>
       <guid>b</guid>
     </channel>,
-    `<channel><link>a</link><id/></channel>`,
+    `<channel><link>a</link><id></id></channel>`,
     {
       jsxToString(this: unknown, jsxElement: JSX.Element) {
         if (isJsxNode(jsxElement) && jsxElement.tag === "guid") {
@@ -176,3 +135,52 @@ test("a this.jsxToString override and nested renders use XML mode", () =>
       },
     },
   ));
+
+test("a complete Atom feed", () =>
+  equalXML(
+    <>
+      {html(`<?xml version="1.0" encoding="UTF-8"?>`)}
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>{"A & B <C>"}</title>
+        <link href="https://example.com/feed" rel="self" />
+        <link href="https://example.com/" />
+        <updated>2026-12-15T00:00:00Z</updated>
+        <entry>
+          <title type="html">{"<b>x</b>"}</title>
+          <link href="https://example.com/a" />
+          <content type="html">{html("<![CDATA[<p>x</p>]]>")}</content>
+          <category term="news" />
+        </entry>
+      </feed>
+    </>,
+    `<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom">` +
+      `<title>A &amp; B &lt;C&gt;</title><link href="https://example.com/feed" rel="self"/>` +
+      `<link href="https://example.com/"/><updated>2026-12-15T00:00:00Z</updated><entry>` +
+      `<title type="html">&lt;b&gt;x&lt;/b&gt;</title><link href="https://example.com/a"/>` +
+      `<content type="html"><![CDATA[<p>x</p>]]></content><category term="news"></category></entry></feed>`,
+  ));
+
+test("an RSS feed and a sitemap", async () => {
+  await equalXML(
+    <rss version="2.0">
+      <channel>
+        <link>https://example.com/</link>
+        <item>
+          <source url="https://example.com/rss">Example</source>
+          <enclosure url="https://example.com/a.mp3" length="1" type="audio/mpeg" />
+        </item>
+      </channel>
+    </rss>,
+    `<rss version="2.0"><channel><link>https://example.com/</link><item>` +
+      `<source url="https://example.com/rss">Example</source>` +
+      `<enclosure url="https://example.com/a.mp3" length="1" type="audio/mpeg"></enclosure></item></channel></rss>`,
+  );
+  await equalXML(
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url>
+        <loc>{"https://example.com/?a=1&b=2"}</loc>
+      </url>
+    </urlset>,
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.com/?a=1&amp;b=2</loc></url></urlset>`,
+  );
+});

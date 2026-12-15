@@ -280,7 +280,7 @@ test("stream passed as a non-children prop is left alone", async () => {
   assert.strictEqual(cancelled, false);
 });
 
-// Children of void tags and of tags with an invalid name are never rendered,
+// Children of tags with an invalid name are never rendered,
 // so their streams are cancelled even when the render succeeds.
 async function cancelsSkippedStream(createJsx: CreateJsx, expected: string, message: string) {
   for (const render of renderers) {
@@ -295,24 +295,6 @@ async function cancelsSkippedStream(createJsx: CreateJsx, expected: string, mess
     assert.strictEqual(reason?.message, message, "stream was not cancelled");
   }
 }
-
-test("stream in the children of a void tag is cancelled", () =>
-  cancelsSkippedStream(
-    (stream) => (
-      <div>
-        <br>{stream}</br>
-      </div>
-    ),
-    "<div><br></div>",
-    "Children of <br> are not rendered",
-  ));
-
-test("stream from a promise child of a void tag is cancelled", () =>
-  cancelsSkippedStream(
-    (stream) => <img src="a.png">{delay(1, stream)}</img>,
-    '<img src="a.png">',
-    "Children of <img> are not rendered",
-  ));
 
 test("stream in the children of a tag with an invalid name is cancelled", () =>
   cancelsSkippedStream(
