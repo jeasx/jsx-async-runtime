@@ -235,40 +235,26 @@ test("stream cancelled while a promise child is pending stops before the next pr
   assert.strictEqual(awaited, false);
 });
 
+// While a cancelled stream is still rendering, a jsxToString with its context counts as nested
+// in it and fails with "Stream cancelled". Once the render has ended, the context renders again.
+async function assertRenderEnded(context: object) {
+  assert.strictEqual(await jsxToString.call(context, <i>again</i>), `<i>again</i>`);
+}
+
 test("stream cancel ends the wait for a promise that never settles", async () => {
-  // Rendering never gets to the body, so it's cancelled once rendering ends.
-  // Before, the render kept waiting for the promise, so the body stayed open.
-  let bodyCancelled = false;
-  const body = new ReadableStream({
-    cancel() {
-      bodyCancelled = true;
-    },
-  });
+  // Before, the render kept waiting for the promise and never ended.
+  const context = {};
   const never = new Promise<string>(() => {});
-  const reader = jsxToStream
-    .call(
-      {},
-      <p>
-        a{never}
-        {body}
-      </p>,
-    )
-    .getReader();
+  const reader = jsxToStream.call(context, <p>a{never}</p>).getReader();
   assert.deepStrictEqual(await reader.read(), { done: false, value: "<p>a" });
   await reader.cancel();
   await delay(10);
-  assert.strictEqual(bodyCancelled, true);
+  await assertRenderEnded(context);
 });
 
 test("stream cancel ends the wait inside a nested jsxToString", async () => {
   // An override renders each element with jsxToString, so the never-settling promise
   // is waited for in the nested writer, which shares the stream's cancel.
-  let bodyCancelled = false;
-  const body = new ReadableStream({
-    cancel() {
-      bodyCancelled = true;
-    },
-  });
   const Never = () => new Promise<string>(() => {});
   const context = {
     jsxToString(element: JSX.Element) {
@@ -283,7 +269,6 @@ test("stream cancel ends the wait inside a nested jsxToString", async () => {
         <p>
           <Never />
         </p>
-        {body}
       </div>,
     )
     .getReader();
@@ -293,7 +278,7 @@ test("stream cancel ends the wait inside a nested jsxToString", async () => {
   await reader.cancel();
   await read;
   await delay(10);
-  assert.strictEqual(bodyCancelled, true);
+  await assertRenderEnded(context);
 });
 
 test("stream cancel stops a paused render", async () => {
@@ -646,9 +631,6 @@ test("stream cancel stops an endless generator", async () => {
 test("stream reports a bad context through the stream instead of throwing", async () => {
   const { proxy, revoke } = Proxy.revocable({}, {});
   revoke();
-  const body = new ReadableStream<string>();
-  const stream = jsxToStream.call(proxy, <p>{body}</p>);
+  const stream = jsxToStream.call(proxy, <p>a</p>);
   await assert.rejects(stream.getReader().read(), TypeError);
-  // Streams in the tree that are never rendered are cancelled.
-  await body.getReader().closed;
 });

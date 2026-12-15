@@ -1,5 +1,4 @@
 import { html } from "../jsx/jsx-runtime.js";
-import { cancelUnreadStreams } from "../utils/cancel-unread-streams.js";
 import { bytesError } from "../utils/bytes-error.js";
 import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
@@ -48,8 +47,6 @@ type IteratorState = {
   done: boolean;
   /** Set when the source itself failed, so it isn't asked to stop. */
   sourceFailed: boolean;
-  /** The item being rendered, so its unread streams can be cancelled when it fails. */
-  item: JSX.Element;
   /** Set for a stream of raw markup from html(), whose chunks aren't escaped. */
   raw: boolean;
 };
@@ -58,7 +55,6 @@ function createIteratorState(raw = false): IteratorState {
   return {
     done: false,
     sourceFailed: false,
-    item: undefined,
     raw,
   };
 }
@@ -91,17 +87,12 @@ function renderResult(
 ): void | Promise<void> {
   if (result.done) {
     state.done = true;
-    state.item = undefined;
     return;
   }
   const renderItem = state.raw ? renderRawChunk : renderNested;
   const item = result.value;
-  state.item = item;
   if (isPromise(item)) {
-    return flushAndAwait(writer, item).then((value) => {
-      state.item = value;
-      return renderItem.call(this, value, writer);
-    });
+    return flushAndAwait(writer, item).then((value) => renderItem.call(this, value, writer));
   }
   return renderItem.call(this, item, writer);
 }
@@ -164,7 +155,7 @@ function renderIterator(
       }
     }
   } catch (error) {
-    stopIterator(iterator, state, error);
+    stopIterator(iterator, state);
     throw error;
   }
 }
@@ -198,7 +189,7 @@ async function renderIteratorAsync(
       }
     }
   } catch (error) {
-    stopIterator(iterator, state, error);
+    stopIterator(iterator, state);
     throw error;
   }
 }
@@ -223,16 +214,13 @@ function renderNextItem(
 }
 
 /**
- * Cancels the unread streams of the failed item and stops the iterator, unless the iterator
- * itself failed. Errors while stopping are ignored, so the original error wins.
+ * Stops the iterator after rendering failed, unless the iterator itself failed. Errors while stopping are ignored, so the original error wins.
  * An async iterator is stopped without waiting for it, so the render error is reported right away.
  */
 function stopIterator(
   iterator: Iterator<unknown> | AsyncIterator<unknown>,
   state: IteratorState,
-  error: unknown,
 ): void {
-  cancelUnreadStreams(state.item, error);
   if (!state.sourceFailed) {
     try {
       // Async iterators return a promise, whose rejection must not crash Node.
@@ -326,7 +314,7 @@ export async function renderAsyncIterable(
       }
     }
   } catch (error) {
-    stopIterator(iterator, state, error);
+    stopIterator(iterator, state);
     throw error;
   }
 }

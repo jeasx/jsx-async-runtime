@@ -1,4 +1,4 @@
-import { cancelUnreadStreams } from "../utils/cancel-unread-streams.js";
+import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
 import { resolveContext } from "../utils/resolve-context.js";
 import {
@@ -33,8 +33,9 @@ export function jsxToStream(
     context = resolveContext(this);
   } catch (error) {
     // Report errors through the stream, like a component that throws,
-    // and like jsxToString(), which returns a rejected promise.
-    cancelUnreadStreams(jsxElement, error);
+    // and like jsxToString(), which returns a rejected promise. A promise passed in is never
+    // awaited then, so its rejection must not crash Node.
+    handleRejection(jsxElement);
     return new ReadableStream<string>({
       start(controller) {
         controller.error(error);
@@ -64,8 +65,6 @@ export function jsxToStream(
       };
       const fail = (error: unknown) => {
         end();
-        // Streams that rendering didn't get to won't be read anymore.
-        cancelUnreadStreams(jsxElement, error);
         if (!writer.cancelled) {
           controller.error(error);
         }

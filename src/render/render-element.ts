@@ -1,9 +1,5 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
 import type { ElementProps } from "../jsx/jsx.types.js";
-import {
-  cancelUnreadStreams,
-  cancelUnreadStreamsOnRejection,
-} from "../utils/cancel-unread-streams.js";
 import { createNameValidator } from "../utils/create-name-validator.js";
 import { getOwnChildren } from "../utils/get-own-children.js";
 import { handleRejection } from "../utils/handle-rejection.js";
@@ -167,7 +163,6 @@ function renderTagElement(
     return renderChildren.call(this, children, writer);
   }
   if (!isValidTagName(tag)) {
-    discardChildren(tag, children);
     return;
   }
   const attributes = attributesToString(props);
@@ -200,19 +195,7 @@ function renderComponent(
 ): void | Promise<void> {
   // Don't call more components once the stream reader is gone.
   throwIfCancelled(writer);
-  const returned = component.call(this, props);
-  // If rendering what the component returned fails (e.g. a layout that throws),
-  // cancel the streams in it that rendering didn't get to.
-  let pending: void | Promise<void>;
-  try {
-    pending = renderAwaitable.call(this, returned, writer);
-  } catch (error) {
-    cancelUnreadStreams(returned, error);
-    throw error;
-  }
-  if (isPromise(pending)) {
-    return cancelUnreadStreamsOnRejection(pending, returned);
-  }
+  return renderAwaitable.call(this, component.call(this, props), writer);
 }
 
 /**
@@ -245,17 +228,6 @@ function renderTag(
 }
 
 /**
- * Cancels the streams of children that are never rendered (e.g. of an invalid tag),
- * so they don't keep a connection open. Most such tags have no children,
- * so this usually creates no error.
- */
-function discardChildren(tag: string, children: JSX.Element[]): void {
-  if (children.length) {
-    cancelUnreadStreams(children, new Error(`Children of <${tag}> are not rendered`));
-  }
-}
-
-/**
  * Renders children in order. Stays sync until a child has to wait,
  * then continues the remaining children sequentially.
  */
@@ -284,7 +256,6 @@ export function renderChildren(
   } catch (error) {
     // Rendering won't get to the later children at all.
     handleRejection(children, i + 1);
-    cancelUnreadStreams(children, error, i);
     throw error;
   }
 }
@@ -300,27 +271,22 @@ async function renderChildrenAsync(
   pendingChild: void | Promise<void>,
   writer: Writer,
 ): Promise<void> {
-  try {
-    if (pendingChild) {
-      await pendingChild;
+  // The rejections of the later children were handled before, see renderChildren().
+  if (pendingChild) {
+    await pendingChild;
+  }
+  while (++index < children.length) {
+    const child = children[index]!;
+    const element = isPromise(child) ? await flushAndAwait(writer, child) : child;
+    // Only wait when the child has to, so sync siblings don't cost extra microtasks.
+    const pending = renderNested.call(this, element, writer);
+    if (isPromise(pending)) {
+      await pending;
     }
-    while (++index < children.length) {
-      const child = children[index]!;
-      const element = isPromise(child) ? await flushAndAwait(writer, child) : child;
-      // Only wait when the child has to, so sync siblings don't cost extra microtasks.
-      const pending = renderNested.call(this, element, writer);
-      if (isPromise(pending)) {
-        await pending;
-      }
-      const flushed = flushIfFull(writer);
-      if (flushed) {
-        await flushed;
-      }
+    const flushed = flushIfFull(writer);
+    if (flushed) {
+      await flushed;
     }
-  } catch (error) {
-    // From the failed child on, rendering won't get to the rest.
-    cancelUnreadStreams(children, error, index);
-    throw error;
   }
 }
 

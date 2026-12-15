@@ -1,7 +1,4 @@
-import {
-  cancelUnreadStreams,
-  cancelUnreadStreamsOnRejection,
-} from "../utils/cancel-unread-streams.js";
+import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
 import { resolveContext } from "../utils/resolve-context.js";
 import { createStringWriter, getStreamWriter } from "../utils/writer.js";
@@ -25,14 +22,10 @@ export function jsxToString(
     const context = resolveContext(this);
     const writer = createStringWriter(getStreamWriter(context));
     const pending = renderElement.call(context, jsxElement, writer);
-    return isPromise(pending)
-      ? cancelUnreadStreamsOnRejection(
-          pending.then(() => writer.buffer),
-          jsxElement,
-        )
-      : writer.buffer;
+    return isPromise(pending) ? pending.then(() => writer.buffer) : writer.buffer;
   } catch (error) {
-    cancelUnreadStreams(jsxElement, error);
+    // A promise passed in may not have been awaited, so its rejection must not crash Node.
+    handleRejection(jsxElement);
     // Report errors the same way, whether rendering was sync or async.
     return Promise.reject(error);
   }

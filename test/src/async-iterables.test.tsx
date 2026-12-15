@@ -1,5 +1,6 @@
 import { jsxToStream, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
+import { Readable } from "node:stream";
 import test from "node:test";
 import { delay } from "./helpers/delay.js";
 import { equal } from "./helpers/equal.js";
@@ -172,3 +173,9 @@ test("async iterable item error stops the source", async () => {
   await rejects(createJsx, "item");
   assert.strictEqual(stopped, 2);
 });
+
+test("Node.js readable stream of strings renders escaped", () =>
+  equal(
+    () => <p>{Readable.from(["<b>", "x"])}</p>,
+    `<p>&lt;b&gt;x</p>`,
+  ));

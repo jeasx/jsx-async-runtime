@@ -84,32 +84,6 @@ test("an override gets each chunk as html() markup", async () => {
   assert.deepStrictEqual(seen, ["<a>", "</a>"]);
 });
 
-test("an unread html() stream is cancelled when an earlier sibling throws", async () => {
-  const Boom = () => {
-    throw new Error("sibling");
-  };
-  for (const render of renderers) {
-    let reason: Error | undefined;
-    const stream = new ReadableStream({
-      cancel(r: Error) {
-        reason = r;
-      },
-    });
-    await assert.rejects(
-      async () =>
-        render(
-          <div>
-            <Boom />
-            {html(stream)}
-          </div>,
-        ),
-      { message: "sibling" },
-    );
-    await delay(5);
-    assert.strictEqual(reason?.message, "sibling");
-  }
-});
-
 test("a stalled html() stream is cancelled when the reader cancels", async () => {
   let cancelled = false;
   const stalled = new ReadableStream<string>({
@@ -171,41 +145,6 @@ test("a Node.js readable stream of strings renders raw", async () => {
   for (const render of renderers) {
     const stream = Readable.from(["<b>", "😀</b>"]);
     assert.strictEqual(await render(<div>{html(stream)}</div>), "<div><b>😀</b></div>");
-  }
-});
-
-test("an unread Node.js readable stream in html() is destroyed when rendering fails", async () => {
-  const Boom = () => {
-    throw new Error("sibling");
-  };
-  for (const render of renderers) {
-    const stream = new Readable({ read() {} });
-    await assert.rejects(
-      async () =>
-        render(
-          <div>
-            <Boom />
-            {html(stream)}
-          </div>,
-        ),
-      { message: "sibling" },
-    );
-    assert.ok(stream.destroyed);
-  }
-});
-
-test("an html() stream in an invalid tag is cancelled", async () => {
-  for (const tag of ["1x"]) {
-    let reason: Error | undefined;
-    const stream = new ReadableStream({
-      cancel(r: Error) {
-        reason = r;
-      },
-    });
-    const Tag = tag as any;
-    assert.strictEqual(await jsxToString(<Tag>{html(stream)}</Tag>), "");
-    await delay(5);
-    assert.match(reason?.message ?? "", /are not rendered/);
   }
 });
 
