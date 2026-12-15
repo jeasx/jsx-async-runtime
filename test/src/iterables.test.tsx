@@ -88,7 +88,7 @@ test("component returning a generator", () => {
   );
 });
 
-test("generator is stopped when an item fails", async () => {
+test("generator is read in full before its items render", async () => {
   let stopped = 0;
   let read = 0;
   function* items() {
@@ -104,8 +104,9 @@ test("generator is stopped when an item fails", async () => {
     }
   }
   await rejects(() => <p>{items()}</p>, "item failed");
+  // `rejects` renders twice; each time all items are read and `finally` runs once.
   assert.strictEqual(stopped, 2);
-  assert.strictEqual(read, 4);
+  assert.strictEqual(read, 6);
 });
 
 test("generator that throws fails the render", () => {
@@ -119,7 +120,7 @@ test("generator that throws fails the render", () => {
 test("Map renders its entries", () =>
   equal(<p>{new Map([["a", <b>b</b>]])}</p>, `<p>a<b>b</b></p>`));
 
-test("iterator without Symbol.iterator of its own is read item by item", () => {
+test("iterator without Symbol.iterator of its own is read", () => {
   const iterable = {
     [Symbol.iterator]() {
       let i = 0;

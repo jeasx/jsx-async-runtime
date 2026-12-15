@@ -13,7 +13,7 @@ import { attributesToString } from "./attributes-to-string.js";
 import { escapeHTML } from "./escape-entities.js";
 // Circular import, like render-iterables.ts: only used while rendering, never while loading.
 import { jsxToString } from "./jsx-to-string.js";
-import { renderAsyncIterable, renderIterable } from "./render-iterables.js";
+import { renderAsyncIterable } from "./render-iterables.js";
 
 // Void tags in HTML: without children they are self-closed (e.g. `<br/>`), which is valid
 // in HTML and XML. Other tags without children get a closing tag, since the HTML parser
@@ -114,11 +114,12 @@ export function renderElement(
     throw bytesError();
   }
 
-  // Other iterables, e.g. a `Set` or a generator returned by a component. Checked before
-  // the string form, so iterables with their own `toString` (e.g. a `URLSearchParams` or an
-  // Immutable.js `List`) render their items, like in React.
+  // Other iterables, e.g. a `Set` or a generator returned by a component. Their items are
+  // read up front and rendered like an array. Checked before the string form, so iterables
+  // with their own `toString` (e.g. a `URLSearchParams` or an Immutable.js `List`) render
+  // their items, like in React.
   if (isIterable(jsxElement)) {
-    return renderIterable.call(this, jsxElement, writer);
+    return renderChildren.call(this, Array.from(jsxElement) as JSX.Element[], writer);
   }
 
   // Async iterables, e.g. an async generator component or a `ReadableStream`.

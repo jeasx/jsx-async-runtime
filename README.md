@@ -96,7 +96,7 @@ console.log(await jsxToString(<Todos />));
 
 Promises passed as children are awaited as well, e.g. `<div>{loadGreeting()}</div>`. The output order always matches the order in your JSX. Attribute values aren't awaited: a promise as an attribute value fails the render with a `TypeError`, so await it in the component first, e.g. `<img src={await loadImageUrl()} />`.
 
-Besides arrays, any other iterable can be used as children, e.g. a `Set`, a generator or `users.values().map((user) => <li>{user.name}</li>)`. Components may return them as well. Generators and other iterators are read when they are rendered and can be read only once, so render each one only once. They are read one item at a time, so `jsxToStream` sends a long generator as it goes instead of reading all of it first. If rendering fails or the stream reader cancels, a generator is stopped like a `for...of` loop does on `break`, so it runs its `finally` block.
+Besides arrays, any other iterable can be used as children, e.g. a `Set`, a generator or `users.values().map((user) => <li>{user.name}</li>)`. Components may return them as well. Generators and other iterators are read when they are rendered and can be read only once, so render each one only once. All their items are read before the first one renders, like `Array.from()` does, so a long generator is held in memory and an endless one never ends. To stream a long list as it goes, use an async generator (see below).
 
 Bytes (a `Uint8Array` or `Buffer`) can't be rendered and fail the render with a `TypeError`, as children, as attribute values and as chunks of a stream. Decode them first, e.g. `await readFile(path, "utf8")`, `await response.text()` or, for a stream, `response.body.pipeThrough(new TextDecoderStream())`.
 

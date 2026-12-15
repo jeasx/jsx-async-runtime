@@ -1,16 +1,11 @@
 import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
-import { flushAndAwait, flushIfFull, throwIfCancelled, type Writer } from "../utils/writer.js";
-// Circular import: render-element.ts renders iterables with this module. Safe, since
+import { flushAndAwait, throwIfCancelled, type Writer } from "../utils/writer.js";
+// Circular import: render-element.ts renders async iterables with this module. Safe, since
 // neither module calls the other while loading, only while rendering.
-import { renderChildren, renderNested } from "./render-element.js";
+import { renderNested } from "./render-element.js";
 
-// Iterators of the built-in collections (arrays, `Map` and `Set`), whose items
-// already exist, so reading them up front costs no extra work and lets early promise rejections
-// in them be handled like in an array.
-const EAGER_ITERATORS = new Set(["Array Iterator", "Map Iterator", "Set Iterator"]);
-
-/** The progress of reading a lazy iterator or an async iterable. */
+/** The progress of reading an async iterable. */
 type IteratorState = {
   /** Set once the iterator is used up. */
   done: boolean;
@@ -48,124 +43,14 @@ function renderResult(
 }
 
 /**
- * Renders an iterable other than an array, e.g. a `Set` or a generator.
- * Built-in collections (e.g. a `Set` or `map.values()`) already hold their items, which may
- * include promises that reject early, so they are rendered like an array. Everything else
- * (e.g. a generator, `iterator.map()` or an object with a `*[Symbol.iterator]()` method)
- * may be lazy, so it is read item by item: a long one streams without being held in memory,
- * and an endless one can be stopped by a cancel.
+ * Stops the iterator after rendering failed, unless the iterator itself failed.
+ * Errors while stopping are ignored, so the original error wins. The iterator is stopped
+ * without waiting for it, so the render error is reported right away.
  */
-export function renderIterable(
-  this: any,
-  iterable: Iterable<unknown>,
-  writer: Writer,
-): void | Promise<void> {
-  const iterator = iterable[Symbol.iterator]();
-  if (EAGER_ITERATORS.has((iterator as any)[Symbol.toStringTag])) {
-    return renderChildren.call(this, toArray(iterator), writer);
-  }
-  return renderIterator.call(this, iterator as Iterator<JSX.Element>, writer);
-}
-
-/**
- * Reads the rest of an iterator into an array.
- * Works for iterators that aren't iterable themselves, unlike `Array.from()`.
- */
-function toArray(iterator: Iterator<unknown>): JSX.Element[] {
-  const items: JSX.Element[] = [];
-  for (let result = iterator.next(); !result.done; result = iterator.next()) {
-    items.push(result.value as JSX.Element);
-  }
-  return items;
-}
-
-/**
- * Renders the items of a lazy iterator (e.g. a generator) in order, reading one item at a time.
- * Stays sync until an item has to wait, then continues async. Large sync markup is flushed
- * as it piles up, so `jsxToStream` sends it early and pauses the iterator while the reader is behind.
- * When rendering fails or the stream is cancelled, the iterator is stopped like `for...of` does
- * (e.g. a generator runs its `finally` block).
- */
-function renderIterator(
-  this: any,
-  iterator: Iterator<JSX.Element>,
-  writer: Writer,
-): void | Promise<void> {
-  const state = createIteratorState();
-  try {
-    while (!state.done) {
-      // Send large sync markup early; continue async if the reader is behind.
-      const pending = renderNextItem.call(this, iterator, state, writer) || flushIfFull(writer);
-      if (isPromise(pending)) {
-        return renderIteratorAsync.call(this, iterator, state, pending, writer);
-      }
-    }
-  } catch (error) {
-    stopIterator(iterator, state);
-    throw error;
-  }
-}
-
-/**
- * Continues rendering the iterator once the current item (`pendingItem`) is done.
- */
-async function renderIteratorAsync(
-  this: any,
-  iterator: Iterator<JSX.Element>,
-  state: IteratorState,
-  pendingItem: Promise<void>,
-  writer: Writer,
-): Promise<void> {
-  try {
-    await pendingItem;
-    while (!state.done) {
-      // Don't read more items once the stream reader is gone.
-      throwIfCancelled(writer);
-      const pending = renderNextItem.call(this, iterator, state, writer);
-      if (isPromise(pending)) {
-        await pending;
-      }
-      const flushed = flushIfFull(writer);
-      if (flushed) {
-        await flushed;
-      }
-    }
-  } catch (error) {
-    stopIterator(iterator, state);
-    throw error;
-  }
-}
-
-/**
- * Reads the next item of the iterator and renders it, see renderResult().
- */
-function renderNextItem(
-  this: any,
-  iterator: Iterator<JSX.Element>,
-  state: IteratorState,
-  writer: Writer,
-): void | Promise<void> {
-  let result: IteratorResult<JSX.Element>;
-  try {
-    result = iterator.next();
-  } catch (error) {
-    state.sourceFailed = true;
-    throw error;
-  }
-  return renderResult.call(this, result, state, writer);
-}
-
-/**
- * Stops the iterator after rendering failed, unless the iterator itself failed. Errors while stopping are ignored, so the original error wins.
- * An async iterator is stopped without waiting for it, so the render error is reported right away.
- */
-function stopIterator(
-  iterator: Iterator<unknown> | AsyncIterator<unknown>,
-  state: IteratorState,
-): void {
+function stopIterator(iterator: AsyncIterator<unknown>, state: IteratorState): void {
   if (!state.sourceFailed) {
     try {
-      // Async iterators return a promise, whose rejection must not crash Node.
+      // return() gives a promise, whose rejection must not crash Node.
       handleRejection(iterator.return?.());
     } catch {}
   }

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. Apps that render plain HTML, don't pass streams to `html()` and don't use bytes or Node.js streams as children mostly need to update snapshot tests for the new markup (`hidden=""`, `<br/>`).
+Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. Apps that render plain HTML, don't pass streams to `html()`, don't render long generators and don't use bytes or Node.js streams as children mostly need to update snapshot tests for the new markup (`hidden=""`, `<br/>`).
 
 ### Breaking changes
 
@@ -21,6 +21,12 @@ Removes rarely used features to make the runtime smaller and simpler, and render
 - **`html()` accepts strings only:** streams of markup (added in 3.1.0), e.g. `html(response.body)`, render nothing, like any other value that isn't a string. Read the stream first, e.g. `html(await response.text())`. `html(null)` and `html(undefined)` still render nothing.
 
   In TypeScript, `html()` takes a `string` again, so passing a stream, `null` or `undefined` no longer type-checks, and the `html` property of raw markup in a `this.jsxToString` override is always a string, so overrides no longer need to check for a stream.
+- **Sync iterables are read up front:** a generator, an iterator helper (e.g. `users.values().map(...)`) or another iterable child is read in full before its first item renders, like `Array.from()` does, and then rendered like an array. Before, it was read one item at a time. This changes three things:
+  - A long generator is held in memory, and `jsxToStream` sends its markup only after reading all of it.
+  - An endless generator never ends, also not when the stream's reader cancels.
+  - A generator runs its `finally` block once it is read, before its items render. When rendering an item fails, it isn't stopped anymore, since it already ended.
+
+  To stream a long list as it goes, e.g. rows from a database cursor, use an async generator instead: `async function*` instead of `function*`.
 - **Promise attributes are no longer awaited:** a promise (or any thenable) as an attribute value, e.g. `<img src={loadImageUrl()} />`, fails the render with a `TypeError` instead of being awaited. Await it in the component first, e.g. `<img src={await loadImageUrl()} />`. For several values, await them together, so they still load in parallel:
 
   ```jsx
@@ -44,7 +50,7 @@ Removes rarely used features to make the runtime smaller and simpler, and render
 These cover cases that were documented as unsupported or that only affect unusual setups.
 
 - **Cancelling a stream doesn't stop renders inside an override:** a `jsxToString` call inside a `this.jsxToString` override (e.g. one that renders an element and changes its markup) runs to the end in the background when the stream's reader cancels, instead of failing with "Stream cancelled". The stream itself still stops right away and calls no further components or overrides. A nested render of an endless source (e.g. an async generator that yields forever) never ends then, so don't render endless sources with `jsxToString` inside an override. Since `jsxToString` no longer looks up which stream renders a context, streams that render at the same time with the same context object no longer affect each other.
-- **Endless iterables that never wait:** a stream render no longer waits for the event loop every 1,024 items of an iterable. An endless iterable that never waits for I/O or a timer (e.g. a generator that yields `null` forever, or an async generator without a real `await`) can't be cancelled anymore and keeps the process busy, as it already did with `jsxToString`. Endless sources that wait between items (e.g. a live feed or a polling loop) still stop right away when the reader cancels.
+- **Endless iterables that never wait:** a stream render no longer waits for the event loop every 1,024 items of an iterable. An endless iterable that never waits for I/O or a timer (e.g. an async generator without a real `await`) can't be cancelled anymore and keeps the process busy, as it already did with `jsxToString`. Endless sources that wait between items (e.g. a live feed or a polling loop) still stop right away when the reader cancels.
 - **Namespace imports:** with `import * as runtime`, `runtime.jsxToString(...)` and `runtime.jsxToStream(...)` now use the module namespace as their context, instead of a new empty context. Components can read from `this`, but a component that writes to it (e.g. `this.user = "ada"`) fails the render with a `TypeError`, since a namespace can't be extended. Import the functions by name instead, e.g. `import { jsxToString } from "jsx-async-runtime"`, or pass a context with `runtime.jsxToString.call({}, <App />)`.
 - **CommonJS interop copies of the module:** when TypeScript's `esModuleInterop`, Babel or esbuild compile `import * as runtime` to a plain object, `runtime.jsxToString(...)` now uses that object as its context, shared by all renders, instead of a new empty context. Import the functions by name instead, e.g. `import { jsxToString } from "jsx-async-runtime"`.
 
