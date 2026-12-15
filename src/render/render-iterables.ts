@@ -1,5 +1,3 @@
-import { html } from "../jsx/jsx-runtime.js";
-import { bytesError } from "../utils/bytes-error.js";
 import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
 import { flushAndAwait, flushIfFull, throwIfCancelled, type Writer } from "../utils/writer.js";
@@ -18,31 +16,13 @@ type IteratorState = {
   done: boolean;
   /** Set when the source itself failed, so it isn't asked to stop. */
   sourceFailed: boolean;
-  /** Set for a stream of raw markup from html(), whose chunks aren't escaped. */
-  raw: boolean;
 };
 
-function createIteratorState(raw = false): IteratorState {
+function createIteratorState(): IteratorState {
   return {
     done: false,
     sourceFailed: false,
-    raw,
   };
-}
-
-/**
- * Renders a chunk of a raw markup stream from html() as is. Each chunk reaches a
- * `this.jsxToString` override as `html()` markup. Bytes fail the render, like bytes children,
- * and other chunks aren't markup and render nothing.
- */
-function renderRawChunk(this: any, chunk: unknown, writer: Writer): void | Promise<void> {
-  if (typeof chunk === "string") {
-    if (chunk !== "") {
-      return renderNested.call(this, html(chunk), writer);
-    }
-  } else if (chunk instanceof Uint8Array) {
-    throw bytesError();
-  }
 }
 
 /**
@@ -60,12 +40,11 @@ function renderResult(
     state.done = true;
     return;
   }
-  const renderItem = state.raw ? renderRawChunk : renderNested;
   const item = result.value;
   if (isPromise(item)) {
-    return flushAndAwait(writer, item).then((value) => renderItem.call(this, value, writer));
+    return flushAndAwait(writer, item).then((value) => renderNested.call(this, value, writer));
   }
-  return renderItem.call(this, item, writer);
+  return renderNested.call(this, item, writer);
 }
 
 /**
@@ -237,19 +216,17 @@ function readStream(stream: ReadableStream<JSX.Element>): AsyncIterator<JSX.Elem
  * (e.g. an async generator runs its `finally` block and can close a database cursor).
  * An async generator waiting inside an `await` can't be interrupted: its `return()` runs
  * only once that `await` settles. A `ReadableStream` is cancelled right away (see readStream()).
- * With `raw`, the items are chunks of markup from html(), see renderRawChunk().
  */
 export async function renderAsyncIterable(
   this: any,
   iterable: AsyncIterable<JSX.Element>,
   writer: Writer,
-  raw = false,
 ): Promise<void> {
   const iterator =
     typeof ReadableStream === "function" && iterable instanceof ReadableStream
       ? readStream(iterable)
       : iterable[Symbol.asyncIterator]();
-  const state = createIteratorState(raw);
+  const state = createIteratorState();
   const next = async () => {
     try {
       return await iterator.next();

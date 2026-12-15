@@ -1,4 +1,4 @@
-import { html, isJsxNode, jsxToStream, jsxToString } from "jsx-async-runtime";
+import { isJsxNode, jsxToStream, jsxToString } from "jsx-async-runtime";
 import { run } from "./harness.js";
 import { Layout } from "./layout.js";
 import { AccountPage, createAccountContext, ORDER_COUNT } from "./pages/account.js";
@@ -114,34 +114,6 @@ function AsyncIterableTable() {
   );
 }
 
-// The rows as markup chunks, one per row, rendered once up front, like the decoded body of
-// a `fetch()` to a backend that sends rendered markup.
-const rowChunks = rows.map((row) => /** @type {string} */ (jsxToString(<Row row={row} />)));
-
-// A new stream per render, since a stream can be read only once.
-function createRowStream() {
-  let index = 0;
-  return new ReadableStream({
-    pull(controller) {
-      if (index < rowChunks.length) {
-        controller.enqueue(rowChunks[index++]);
-      } else {
-        controller.close();
-      }
-    },
-  });
-}
-
-function HtmlStreamTable() {
-  return (
-    <Layout title="Products">
-      <table>
-        <tbody>{html(createRowStream())}</tbody>
-      </table>
-    </Layout>
-  );
-}
-
 // A pass-through override like in the README, so every nested element takes the override path.
 function createOverrideContext() {
   return {
@@ -226,14 +198,6 @@ await run(
       fn: () => streamToString(jsxToStream(<AsyncIterableTable />)),
     },
     { name: "string: iterator, 1,000 rows", fn: () => jsxToString(<IteratorTable />) },
-    {
-      name: "string: html() stream, 1,000 chunks",
-      fn: () => jsxToString(<HtmlStreamTable />),
-    },
-    {
-      name: "stream: html() stream, 1,000 chunks",
-      fn: () => streamToString(jsxToStream(<HtmlStreamTable />)),
-    },
     // Typical pages, see ./pages.
     { name: "string: partial, 10 rows", fn: () => jsxToString(<SearchResults />) },
     {

@@ -206,16 +206,7 @@ import { escapeEntities, html } from "jsx-async-runtime";
 <div>{html(`<p>Hello <b>${escapeEntities(user.name)}</b></p>`)}</div>;
 ```
 
-`html()` also accepts a trusted stream of markup, e.g. a `fetch()` body from your own backend or a nested `jsxToStream()`. Like any other async iterable, its chunks are rendered as they arrive, but without escaping:
-
-```jsx
-async function RemoteFragment({ url }) {
-  const response = await fetch(url);
-  return html(response.body?.pipeThrough(new TextDecoderStream()));
-}
-```
-
-The stream can be a `ReadableStream` or any other async iterable of strings. A `fetch()` body is a stream of bytes, so decode it with a `TextDecoderStream` as above: byte chunks fail the render. Promise chunks are awaited first, and anything else that isn't a string renders nothing. `null` and `undefined` (e.g. the body of a 204 response) render nothing, too. The stream is stopped like any other stream child when rendering fails or the reader cancels, and it can be read only once, so render it only once. Never wrap a stream with untrusted content this way: all of it is rendered as markup.
+`html()` accepts only strings, anything else renders nothing. To include trusted markup from a stream, e.g. a `fetch()` body from your own backend, read it first: `html(await response.text())`.
 
 Escaping can't be turned off for the whole page, so a `<p>{comment}</p>` can't render unescaped by accident.
 
@@ -325,7 +316,7 @@ Things to keep in mind:
 
 ## Customizing rendering
 
-Set `this.jsxToString` to intercept the rendering of every nested element. The override receives everything that is about to be rendered: elements (`{ tag, props }`), but also children as written, like strings, numbers, (nested) arrays, `null` or `false`. A promise is awaited before it reaches the override, so an override doesn't have to handle one. Arrays are passed as written, so their items can still be promises: pass an array on to `jsxToString.call(this, array)`, which calls the override again for each item, resolved. Check for elements with `isJsxNode` before reading `tag` or `props`; in TypeScript, it also narrows the type, so `jsxElement.tag` type-checks. It returns a string of markup, which is rendered as is, or a promise of one. Anything else it returns is rendered like a child: an element (e.g. a replacement) as markup, a number as text, and `null`, `undefined` and `false` as nothing. Raw markup from `html()` arrives as one element with the markup in `jsxElement.html`, which is a string, or a stream for `html(stream)`. Return `jsxElement.html` as markup only when it is a string: a returned stream renders like a child, so its markup would be escaped. Pass a stream on to `jsxToString.call(this, jsxElement)` instead, which calls the override again for each chunk, as `html()` markup with a string. Call the original `jsxToString` to fall back to the default rendering:
+Set `this.jsxToString` to intercept the rendering of every nested element. The override receives everything that is about to be rendered: elements (`{ tag, props }`), but also children as written, like strings, numbers, (nested) arrays, `null` or `false`. A promise is awaited before it reaches the override, so an override doesn't have to handle one. Arrays are passed as written, so their items can still be promises: pass an array on to `jsxToString.call(this, array)`, which calls the override again for each item, resolved. Check for elements with `isJsxNode` before reading `tag` or `props`; in TypeScript, it also narrows the type, so `jsxElement.tag` type-checks. It returns a string of markup, which is rendered as is, or a promise of one. Anything else it returns is rendered like a child: an element (e.g. a replacement) as markup, a number as text, and `null`, `undefined` and `false` as nothing. Raw markup from `html()` arrives as one element with the markup string in `jsxElement.html`. Call the original `jsxToString` to fall back to the default rendering:
 
 ```jsx
 import { isJsxNode, jsxToString } from "jsx-async-runtime";
@@ -392,7 +383,7 @@ Escaping doesn't remove characters that XML 1.0 doesn't allow at all, e.g. contr
 | ---------------------------------------- | ------------------------------------------------------------------------------- |
 | `jsxToString.call(context, jsx)`         | Renders to `string`, or `Promise<string>` if rendering had to wait.             |
 | `jsxToStream.call(context, jsx)`         | Renders to a `ReadableStream<string>`, sending chunks whenever rendering waits. |
-| `html(markup)`                           | Marks a string or a stream of markup as raw, rendered without escaping.         |
+| `html(markup)`                           | Marks a string of markup as raw, rendered without escaping.                     |
 | `escapeEntities(input)`                  | Escapes `&`, `<`, `>`, `"` and `'` in a string.                                 |
 | `isJsxNode(value)`                       | Checks for an element or `html()` markup; look-alikes from JSON don't count.    |
 | `createElement(tag, props, ...children)` | Creates an element without JSX syntax (classic runtime).                        |

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. Apps that render plain HTML and don't use bytes or Node.js streams as children mostly need to update snapshot tests for the new markup (`hidden=""`, `<br/>`).
+Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. Apps that render plain HTML, don't pass streams to `html()` and don't use bytes or Node.js streams as children mostly need to update snapshot tests for the new markup (`hidden=""`, `<br/>`).
 
 ### Breaking changes
 
@@ -12,12 +12,15 @@ Removes rarely used features to make the runtime smaller and simpler, and render
   - Void tags with children keep them, e.g. `<link>https://example.com/</link>` in a feed instead of `<link>`.
   - Other tags are always closed, also when empty. With `jsxXML: true`, an empty `<entry />` rendered as `<entry/>`; it now renders as `<entry></entry>`, which means the same in XML.
   - `<pre>`, `<textarea>` and `<listing>` no longer get a newline after their start tag (added in 3.0.2). An HTML parser drops a newline right after the start tag, so if the content starts with a newline, add another one, e.g. `<textarea>{"\n" + value}</textarea>`.
-- **Bytes are no longer rendered:** a `Uint8Array` or `Buffer` as a child, an attribute value or a chunk of an `html()` stream fails the render with a `TypeError` that explains how to decode it, instead of rendering as UTF-8 text. Decode bytes first:
-  - A `fetch()` body: `await response.text()`, or to keep streaming, `response.body.pipeThrough(new TextDecoderStream())`, e.g. `html(response.body?.pipeThrough(new TextDecoderStream()))`.
+- **Bytes are no longer rendered:** a `Uint8Array` or `Buffer` as a child, an attribute value or a chunk of a stream child fails the render with a `TypeError` that explains how to decode it, instead of rendering as UTF-8 text. Decode bytes first:
+  - A `fetch()` body: `await response.text()`, or to keep streaming, `response.body.pipeThrough(new TextDecoderStream())`.
   - A file: `await readFile(path, "utf8")`, or `fs.createReadStream(path, "utf8")` for a stream. Without an encoding, a Node.js stream yields `Buffer`s, which fail the render.
   - A `Buffer`: `buffer.toString("utf8")`.
 
-  In TypeScript, `html()` accepts `string | AsyncIterable<string>`, so passing a byte stream such as `response.body` no longer type-checks. A `this.jsxToString` override gets bytes as they are instead of decoded text. Bytes from another realm (e.g. a `node:vm` context or a Jest environment) aren't recognized anymore and render as a list of numbers (e.g. `104105`). Like other objects from another realm, convert them first.
+  A `this.jsxToString` override gets bytes as they are instead of decoded text. Bytes from another realm (e.g. a `node:vm` context or a Jest environment) aren't recognized anymore and render as a list of numbers (e.g. `104105`). Like other objects from another realm, convert them first.
+- **`html()` accepts strings only:** streams of markup (added in 3.1.0), e.g. `html(response.body)`, render nothing, like any other value that isn't a string. Read the stream first, e.g. `html(await response.text())`. `html(null)` and `html(undefined)` still render nothing.
+
+  In TypeScript, `html()` takes a `string` again, so passing a stream, `null` or `undefined` no longer type-checks, and the `html` property of raw markup in a `this.jsxToString` override is always a string, so overrides no longer need to check for a stream.
 - **Promise attributes are no longer awaited:** a promise (or any thenable) as an attribute value, e.g. `<img src={loadImageUrl()} />`, fails the render with a `TypeError` instead of being awaited. Await it in the component first, e.g. `<img src={await loadImageUrl()} />`. For several values, await them together, so they still load in parallel:
 
   ```jsx
