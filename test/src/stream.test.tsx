@@ -1,4 +1,4 @@
-import { html, jsxToStream, jsxToString } from "jsx-async-runtime";
+import { createElement, html, jsxToStream, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { setFlagsFromString } from "node:v8";
@@ -235,50 +235,13 @@ test("stream cancelled while a promise child is pending stops before the next pr
   assert.strictEqual(awaited, false);
 });
 
-// While a cancelled stream is still rendering, a jsxToString with its context counts as nested
-// in it and fails with "Stream cancelled". Once the render has ended, the context renders again.
-async function assertRenderEnded(context: object) {
-  assert.strictEqual(await jsxToString.call(context, <i>again</i>), `<i>again</i>`);
-}
-
 test("stream cancel ends the wait for a promise that never settles", async () => {
   // Before, the render kept waiting for the promise and never ended.
-  const context = {};
   const never = new Promise<string>(() => {});
-  const reader = jsxToStream.call(context, <p>a{never}</p>).getReader();
+  const reader = jsxToStream.call({}, <p>a{never}</p>).getReader();
   assert.deepStrictEqual(await reader.read(), { done: false, value: "<p>a" });
   await reader.cancel();
   await delay(10);
-  await assertRenderEnded(context);
-});
-
-test("stream cancel ends the wait inside a nested jsxToString", async () => {
-  // An override renders each element with jsxToString, so the never-settling promise
-  // is waited for in the nested writer, which shares the stream's cancel.
-  const Never = () => new Promise<string>(() => {});
-  const context = {
-    jsxToString(element: JSX.Element) {
-      return jsxToString.call(this, element);
-    },
-  };
-  const reader = jsxToStream
-    .call(
-      context,
-      <div>
-        a
-        <p>
-          <Never />
-        </p>
-      </div>,
-    )
-    .getReader();
-  // Nested jsxToString collects markup, so nothing is sent until the nested element is done.
-  const read = reader.read();
-  await delay(10);
-  await reader.cancel();
-  await read;
-  await delay(10);
-  await assertRenderEnded(context);
 });
 
 test("stream cancel stops a paused render", async () => {
@@ -438,7 +401,7 @@ test("stream cancel doesn't leave an override promise unhandled", async () => {
   await delay(50);
 });
 
-test("stream cancel stops rendering inside a jsxToString override", async () => {
+test("stream cancel stops calling a jsxToString override", async () => {
   let calls = 0;
   async function Item({ i }: { i: number }) {
     calls++;
@@ -451,81 +414,17 @@ test("stream cancel stops rendering inside a jsxToString override", async () => 
       return jsxToString.call(this, element);
     },
   };
-  // The root tag isn't rendered by the override, so `<div>` is sent while the list renders.
-  const reader = jsxToStream
-    .call(
-      context,
-      <div>
-        <ul>
-          {Array.from({ length: 20 }, (_, i) => (
-            <Item i={i} />
-          ))}
-        </ul>
-      </div>,
-    )
-    .getReader();
+  // The root tag isn't rendered by the override, so `<div>` is sent while the items render.
+  // Each item is a child of its own, so the stream passes each one to the override.
+  // A nested render isn't stopped by the cancel, so it may finish, but no new one starts.
+  const items = Array.from({ length: 20 }, (_, i) => <Item i={i} />);
+  const reader = jsxToStream.call(context, createElement("div", null, ...items)).getReader();
   assert.deepStrictEqual(await reader.read(), { done: false, value: "<div>" });
   await delay(12);
   const atCancel = calls;
   await reader.cancel();
   await delay(60);
-  // The component that was running may finish, but no new one starts.
   assert.ok(calls <= atCancel + 1, `${calls - atCancel} components called after cancel`);
-});
-
-test("stream cancel stops an async iterable inside a jsxToString override", async () => {
-  let pulled = 0;
-  let stopped = false;
-  // Limited, so the test fails instead of running forever if the source isn't stopped.
-  async function* Rows() {
-    try {
-      while (pulled < 100) {
-        await delay(5);
-        pulled++;
-        yield <li>{pulled}</li>;
-      }
-    } finally {
-      stopped = true;
-    }
-  }
-  const context = {
-    jsxToString(element: JSX.Element) {
-      return jsxToString.call(this, element);
-    },
-  };
-  const reader = jsxToStream
-    .call(
-      context,
-      <ul>
-        <Rows />
-      </ul>,
-    )
-    .getReader();
-  await reader.read();
-  await delay(20);
-  const atCancel = pulled;
-  await reader.cancel();
-  await delay(30);
-  assert.ok(stopped, "source was not stopped");
-  assert.ok(pulled <= atCancel + 1, `pulled ${pulled - atCancel} items after cancel`);
-});
-
-test("a context can be rendered again after its stream was cancelled", async () => {
-  const Slow = () => delay(10, <p>slow</p>);
-  const context = {};
-  const reader = jsxToStream
-    .call(
-      context,
-      <div>
-        a<Slow />
-      </div>,
-    )
-    .getReader();
-  await reader.read();
-  await reader.cancel();
-  // Wait until the cancelled render has ended.
-  await delay(30);
-  assert.strictEqual(await jsxToString.call(context, <Slow />), `<p>slow</p>`);
 });
 
 test("stream of a long async iterable doesn't grow memory per item", async () => {

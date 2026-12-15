@@ -26,7 +26,7 @@ Removes rarely used features to make the runtime smaller and simpler, and render
 
 These cover cases that were documented as unsupported or that only affect unusual setups.
 
-- **Contexts shared by concurrent streams:** several streams rendering at the same time with the same context object are no longer tracked separately. Nested `jsxToString` calls (e.g. in a `this.jsxToString` override) only see the stream started last, so cancelling one stream can stop the nested renders of another, and cancelling an earlier stream doesn't stop its own. Create a new context object for each render.
+- **Cancelling a stream doesn't stop renders inside an override:** a `jsxToString` call inside a `this.jsxToString` override (e.g. one that renders an element and changes its markup) runs to the end in the background when the stream's reader cancels, instead of failing with "Stream cancelled". The stream itself still stops right away and calls no further components or overrides. A nested render of an endless source (e.g. an async generator that yields forever) never ends then, so don't render endless sources with `jsxToString` inside an override. Since `jsxToString` no longer looks up which stream renders a context, streams that render at the same time with the same context object no longer affect each other.
 - **CommonJS interop copies of the module:** when TypeScript's `esModuleInterop`, Babel or esbuild compile `import * as runtime` to a plain object, `runtime.jsxToString(...)` now uses that object as its context, shared by all renders, instead of a new empty context. Import the functions by name instead, e.g. `import { jsxToString } from "jsx-async-runtime"`. A native namespace import still gets a new empty context per render.
 
 ## 3.2.1 - 2026-12-14

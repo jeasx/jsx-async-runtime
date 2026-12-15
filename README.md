@@ -321,8 +321,7 @@ Things to keep in mind:
 
 - Once a chunk is sent, it can't be changed. If a component throws, the stream ends with an error after the chunks already sent, so the response can't switch to an error page anymore.
 - Patterns that change the markup after rendering (like the head unification in the [example project](https://github.com/jeasx/jsx-async-runtime/tree/main/example)) don't work with streaming.
-- A `this.jsxToString` override is still honored, but returns a string, so everything it renders is sent at once when it returns (in chunks of about 16,000 characters) instead of streaming while it renders. When the client disconnects, rendering inside the override stops too.
-- Don't share a context object between renders that run at the same time (e.g. a context reused by concurrent requests). This isn't supported: while a stream with that context is rendering, every `jsxToString` call with it treats itself as nested in that stream, and only the stream started last is tracked. So cancelling one stream can fail unrelated renders with "Stream cancelled", and cancelling another may not stop its overrides. Create a new context object for each render instead.
+- A `this.jsxToString` override is still honored, but returns a string, so everything it renders is sent at once when it returns (in chunks of about 16,000 characters) instead of streaming while it renders. When the client disconnects, the stream stops right away, but a `jsxToString` call running inside the override isn't stopped and runs to the end in the background.
 
 ## Customizing rendering
 

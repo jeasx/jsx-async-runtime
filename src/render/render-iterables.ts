@@ -20,8 +20,7 @@ const YIELD_INTERVAL = 1024;
 
 /**
  * Checks whether the render should wait for the event loop after `count` items.
- * Only in a stream (`waits` is set, also for its nested string writers): a cancel can't happen in
- * a plain `jsxToString`, so it stays sync.
+ * Only in a stream (`waits` is set): a cancel can't happen in a `jsxToString`, so it stays sync.
  */
 function shouldYield(writer: Writer, count: number): boolean {
   return (count & (YIELD_INTERVAL - 1)) === 0 && writer.waits !== undefined;

@@ -1,34 +1,4 @@
 import { handleRejection } from "./handle-rejection.js";
-import { noOp } from "./no-op.js";
-
-// The stream that renders a context, seen by nested `jsxToString` calls with that context
-// (e.g. from a `this.jsxToString` override), so they stop when the stream's reader cancels.
-const streamWriters = new WeakMap<object, Writer>();
-
-/**
- * Registers `writer` as the stream that renders `context`, see getStreamWriter().
- * Returns a function that removes it once rendering ended. Several streams with the same
- * context aren't supported: the last one started wins. Contexts that aren't objects
- * can't be keys and are skipped.
- */
-export function attachStreamWriter(context: unknown, writer: Writer): () => void {
-  if (typeof context !== "function" && (typeof context !== "object" || context === null)) {
-    return noOp;
-  }
-  streamWriters.set(context, writer);
-  return () => {
-    if (streamWriters.get(context) === writer) {
-      streamWriters.delete(context);
-    }
-  };
-}
-
-/**
- * Returns the writer of the stream that renders `context`, if any.
- */
-export function getStreamWriter(context: unknown): Writer | undefined {
-  return streamWriters.get(context as object);
-}
 
 /**
  * Receives the rendered markup. Markup is appended to `buffer`.
@@ -52,7 +22,7 @@ export type Writer = {
    * Rejects the pending waits (e.g. for a promise child or the next item of an async iterable)
    * when the stream reader cancels, so a slow or endless wait doesn't keep the render going.
    * Each wait adds its reject function and removes it once settled.
-   * Shared with nested `jsxToString` writers, so they stop too.
+   * Only stream writers have it.
    */
   waits: Set<(error: Error) => void> | undefined;
   /**
@@ -69,32 +39,15 @@ export type Writer = {
 
 /**
  * Creates a writer that collects all markup in the buffer, nothing is sent early.
- * Inside a stream (`stream` is the writer of the stream that renders the context, e.g. when
- * called from a `this.jsxToString` override), rendering stops like the stream does when its
- * reader cancels: at the next component or promise.
  */
-export function createStringWriter(stream: Writer | undefined): Writer {
-  if (!stream) {
-    // `waits` is set, so it isn't inherited from a polluted `Object.prototype`.
-    return {
-      buffer: "",
-      chunkSize: Infinity,
-      cancelled: false,
-      waits: undefined,
-      flush() {},
-      resume() {},
-    };
-  }
+export function createStringWriter(): Writer {
+  // `waits` is set, so it isn't inherited from a polluted `Object.prototype`.
   return {
     buffer: "",
     chunkSize: Infinity,
-    get cancelled() {
-      return stream.cancelled;
-    },
-    waits: stream.waits,
-    flush() {
-      throwIfCancelled(stream);
-    },
+    cancelled: false,
+    waits: undefined,
+    flush() {},
     resume() {},
   };
 }

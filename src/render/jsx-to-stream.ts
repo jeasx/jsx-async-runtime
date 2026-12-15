@@ -1,13 +1,7 @@
 import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
 import { resolveContext } from "../utils/resolve-context.js";
-import {
-  attachStreamWriter,
-  cancelWriter,
-  createStreamWriter,
-  enqueueBuffer,
-  type Writer,
-} from "../utils/writer.js";
+import { cancelWriter, createStreamWriter, enqueueBuffer, type Writer } from "../utils/writer.js";
 import { renderElement } from "./render-element.js";
 
 // Characters per chunk and queued in the stream before rendering pauses.
@@ -45,15 +39,11 @@ export function jsxToStream(
 
   // Set in `start`, which the stream calls right away (the controller only exists there).
   let writer: Writer;
-  // Unregisters the stream as the one that renders the context, see attachStreamWriter().
-  let end: () => void;
 
   const source: UnderlyingDefaultSource<string> = {
     start(controller) {
       writer = createStreamWriter(controller, CHUNK_SIZE);
-      end = attachStreamWriter(context, writer);
       const done = () => {
-        end();
         // The reader is gone, so the stream must not be written or closed anymore.
         if (writer.cancelled) {
           return;
@@ -64,7 +54,6 @@ export function jsxToStream(
         controller.close();
       };
       const fail = (error: unknown) => {
-        end();
         if (!writer.cancelled) {
           controller.error(error);
         }
@@ -85,8 +74,6 @@ export function jsxToStream(
       writer.resume();
     },
     cancel() {
-      // Nested renders see the cancel through the writer. It stays registered until rendering
-      // ends, so nested renders that start in the meantime stop right away, too.
       cancelWriter(writer);
     },
   };
