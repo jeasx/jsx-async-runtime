@@ -137,6 +137,10 @@ export function renderElement(
 
 /**
  * Renders an element with a tag name, e.g. `<div>`, or a fragment (empty tag name).
+ * The markup is valid in HTML and XML: a void tag (see VOID_TAGS) without children is
+ * self-closed, e.g. `<br/>`, and every other tag is closed, so a void tag with children keeps
+ * them, e.g. `<link>` in a feed. Children are rendered as they are, also the content of
+ * `<pre>` or `<textarea>`.
  */
 function renderTagElement(
   this: any,
@@ -151,7 +155,21 @@ function renderTagElement(
   if (!isValidTagName(tag)) {
     return;
   }
-  return renderTag.call(this, tag, attributesToString(props), children, writer);
+  const attributes = attributesToString(props);
+  const start = attributes.length ? `<${tag} ${attributes}` : `<${tag}`;
+  if (!children.length && VOID_TAGS.has(tag)) {
+    writer.buffer += `${start}/>`;
+    return;
+  }
+  writer.buffer += `${start}>`;
+  const closeTag = `</${tag}>`;
+  const pending = renderChildren.call(this, children, writer);
+  if (isPromise(pending)) {
+    return pending.then(() => {
+      writer.buffer += closeTag;
+    });
+  }
+  writer.buffer += closeTag;
 }
 
 /**
@@ -178,35 +196,6 @@ function renderComponent(
   // Don't call more components once the stream reader is gone.
   throwIfCancelled(writer);
   return renderAwaitable.call(this, component.call(this, props), writer);
-}
-
-/**
- * Writes a tag with its rendered attributes and children. The markup is valid in HTML and
- * XML: a void tag (see VOID_TAGS) without children is self-closed, e.g. `<br/>`, and every
- * other tag is closed, so a void tag with children keeps them, e.g. `<link>` in a feed.
- * Children are rendered as they are, also the content of `<pre>` or `<textarea>`.
- */
-function renderTag(
-  this: any,
-  tag: string,
-  attributes: string,
-  children: JSX.Element[],
-  writer: Writer,
-): void | Promise<void> {
-  const start = attributes.length ? `<${tag} ${attributes}` : `<${tag}`;
-  if (!children.length && VOID_TAGS.has(tag)) {
-    writer.buffer += `${start}/>`;
-    return;
-  }
-  writer.buffer += `${start}>`;
-  const closeTag = `</${tag}>`;
-  const pending = renderChildren.call(this, children, writer);
-  if (isPromise(pending)) {
-    return pending.then(() => {
-      writer.buffer += closeTag;
-    });
-  }
-  writer.buffer += closeTag;
 }
 
 /**
