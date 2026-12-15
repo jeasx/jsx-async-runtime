@@ -286,7 +286,7 @@ Components using `this` must be regular `function`s, not arrow functions. Create
 
 ## Streaming
 
-Instead of waiting for the complete document, you can stream the markup with `jsxToStream`. It renders in the same order as `jsxToString`, but returns a `ReadableStream<string>`. Markup rendered so far is sent as a chunk whenever rendering waits for an async component, so the browser can start loading styles and scripts from the `<head>` while slow data is still being fetched. Large pages are also sent in chunks of about 16,000 characters, even when no component is async, and rendering pauses while the client is slow to read, so the complete page doesn't have to be held in memory. A single large value (e.g. a long text or `html()` string) is split into chunks of the same size, without splitting a character that is stored as two UTF-16 code units (e.g. an emoji).
+Instead of waiting for the complete document, you can stream the markup with `jsxToStream`. It renders in the same order as `jsxToString`, but returns a `ReadableStream<string>`. Markup rendered so far is sent as a chunk whenever rendering waits for an async component, so the browser can start loading styles and scripts from the `<head>` while slow data is still being fetched. Large pages are also sent in chunks of about 16,000 characters, even when no component is async, and rendering pauses while the client is slow to read, so the complete page doesn't have to be held in memory. A chunk ends at the first element after that, so a single large value (e.g. a long text or `html()` string) is sent as one larger chunk.
 
 ```jsx
 import { jsxToStream } from "jsx-async-runtime";
@@ -321,7 +321,7 @@ Things to keep in mind:
 
 - Once a chunk is sent, it can't be changed. If a component throws, the stream ends with an error after the chunks already sent, so the response can't switch to an error page anymore.
 - Patterns that change the markup after rendering (like the head unification in the [example project](https://github.com/jeasx/jsx-async-runtime/tree/main/example)) don't work with streaming.
-- A `this.jsxToString` override is still honored, but returns a string, so everything it renders is sent at once when it returns (in chunks of about 16,000 characters) instead of streaming while it renders. When the client disconnects, the stream stops right away, but a `jsxToString` call running inside the override isn't stopped and runs to the end in the background.
+- A `this.jsxToString` override is still honored, but returns a string, so everything it renders is sent at once when it returns instead of streaming while it renders. When the client disconnects, the stream stops right away, but a `jsxToString` call running inside the override isn't stopped and runs to the end in the background.
 
 ## Customizing rendering
 

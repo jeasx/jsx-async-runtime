@@ -4,7 +4,7 @@ import { resolveContext } from "../utils/resolve-context.js";
 import { cancelWriter, createStreamWriter, enqueueBuffer, type Writer } from "../utils/writer.js";
 import { renderElement } from "./render-element.js";
 
-// Characters per chunk and queued in the stream before rendering pauses.
+// Characters collected before they are sent early, and queued in the stream before rendering pauses.
 const CHUNK_SIZE = 16 * 1024;
 
 /**

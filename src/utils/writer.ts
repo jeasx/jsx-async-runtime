@@ -25,11 +25,8 @@ export type Writer = {
    * Only stream writers have it.
    */
   waits: Set<(error: Error) => void> | undefined;
-  /**
-   * Sends the markup rendered so far. With `holdBack` (the buffer reached `chunkSize`),
-   * a stream writer sends only whole chunks and keeps the rest in the buffer.
-   */
-  flush(holdBack?: boolean): void | Promise<void>;
+  /** Sends the markup rendered so far. */
+  flush(): void | Promise<void>;
   /**
    * Ends the pause of a flush, so rendering continues. Called when the stream reader
    * wants more (the stream's `pull`) and by cancelWriter(). Writers that never pause do nothing.
@@ -68,9 +65,9 @@ export function createStreamWriter(
     chunkSize,
     cancelled: false,
     waits: new Set(),
-    flush(holdBack) {
+    flush() {
       throwIfCancelled(writer);
-      enqueueBuffer(writer, controller, holdBack);
+      enqueueBuffer(writer, controller);
       if ((controller.desiredSize ?? 1) <= 0) {
         return new Promise<void>((resolve) => {
           endPause = resolve;
@@ -86,40 +83,18 @@ export function createStreamWriter(
 }
 
 /**
- * Sends the markup rendered so far as chunks of the stream, each at most `chunkSize` characters
- * (a buffer from a single large child or a big `html()` markup is split, without splitting
- * a surrogate pair). With `holdBack`, only whole chunks are sent and the rest stays in the
- * buffer for the next flush, so a buffer just over `chunkSize` doesn't send a tiny extra chunk.
+ * Sends the markup rendered so far as one chunk of the stream. A chunk can be larger than
+ * `chunkSize`, e.g. for a single large text child or big `html()` markup. Strings are never cut,
+ * so a chunk never ends in half a character (e.g. an emoji stored as a surrogate pair).
  */
 export function enqueueBuffer(
   writer: Writer,
   controller: ReadableStreamDefaultController<string>,
-  holdBack = false,
 ): void {
-  const buffer = writer.buffer;
-  const size = writer.chunkSize;
-  if (buffer === "" || (holdBack && buffer.length < size)) {
-    return;
-  }
-  if (!holdBack && buffer.length <= size) {
+  if (writer.buffer !== "") {
+    controller.enqueue(writer.buffer);
     writer.buffer = "";
-    controller.enqueue(buffer);
-    return;
   }
-  // Without `holdBack`, send until nothing is left; with it, only while a whole chunk is left.
-  const minimum = holdBack ? size : 1;
-  let index = 0;
-  while (buffer.length - index >= minimum) {
-    let end = Math.min(index + size, buffer.length);
-    // Don't split a surrogate pair, so each chunk is valid UTF-16 on its own.
-    const code = buffer.charCodeAt(end - 1);
-    if (end < buffer.length && end - index > 1 && code >= 0xd800 && code <= 0xdbff) {
-      end--;
-    }
-    controller.enqueue(buffer.slice(index, end));
-    index = end;
-  }
-  writer.buffer = index === buffer.length ? "" : buffer.slice(index);
 }
 
 /**
@@ -160,12 +135,11 @@ export function throwIfCancelled(writer: Pick<Writer, "cancelled">): void {
 
 /**
  * Sends the markup early once the buffer reaches `chunkSize`, so large sync markup streams.
- * Only whole chunks are sent; the rest stays in the buffer.
  * Returns a promise when rendering should pause until the reader catches up.
  */
 export function flushIfFull(writer: Writer): void | Promise<void> {
   if (writer.buffer.length >= writer.chunkSize) {
-    return writer.flush(true);
+    return writer.flush();
   }
 }
 
