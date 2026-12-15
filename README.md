@@ -263,7 +263,7 @@ The table applies to the attribute value itself. Values nested in an object or a
 
 A promise nested in an object or array attribute (e.g. `data-ids={[loadId()]}`) fails the render with a `TypeError` too, so await it first.
 
-Void tags like `<br />`, `<img />` or `<meta />` without children are self-closed, e.g. `<br/>`. Other tags always get a closing tag, e.g. `<div></div>`, since an HTML parser reads `<div/>` as a start tag. Void tags with children are rendered as written, e.g. `<link>https://example.com/</link>`, which is needed in XML. Void tags are recognized in lowercase, uppercase and capitalized (`br`, `BR`, `Br`), but not in other mixed case like `bR`.
+Void tags like `<br />`, `<img />` or `<meta />` without children are self-closed, e.g. `<br/>`. Other tags always get a closing tag, e.g. `<div></div>`, since an HTML parser reads `<div/>` as a start tag. Void tags with children are rendered as written, e.g. `<link>https://example.com/</link>`, which is needed in XML. Void tags are only recognized in lowercase, as written in JSX. When you build elements from tag names in other case, e.g. from a DOM's `tagName` (`"BR"`), convert them first with `toLowerCase()`: `createElement("BR")` renders `<BR></BR>`, which a browser reads as two line breaks.
 
 The content of `<pre>`, `<textarea>` and `<listing>` is rendered as it is. An HTML parser drops a newline right after their start tag, so start content that begins with a newline with an extra one, e.g. `<textarea>{"\n" + value}</textarea>`.
 

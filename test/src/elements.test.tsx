@@ -50,16 +50,14 @@ test("void tags keep their children", () => {
   ).then(() => assert.equal(called, true));
 });
 
-test("uppercase and capitalized void tags are void too", () =>
+test("void tags are only recognized in lowercase", () =>
   equal(
     // Capitalized JSX names are components, so build the tags with createElement.
     <>
       {classicCreateElement("BR")}
-      {classicCreateElement("IMG", { src: "src" }, "text")}
-      {classicCreateElement("Br")}
-      {classicCreateElement("Img", { src: "src" }, "text")}
+      {classicCreateElement("Img", { src: "src" })}
     </>,
-    `<BR/><IMG src="src">text</IMG><Br/><Img src="src">text</Img>`,
+    `<BR></BR><Img src="src"></Img>`,
   ));
 
 test("doctype declaration", () =>

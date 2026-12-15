@@ -17,8 +17,9 @@ import { renderAsyncIterable, renderIterable } from "./render-iterables.js";
 
 // Void tags in HTML: without children they are self-closed (e.g. `<br/>`), which is valid
 // in HTML and XML. Other tags without children get a closing tag, since the HTML parser
-// reads `<div/>` as a start tag.
-const VOID_TAGS = createTagSet(
+// reads `<div/>` as a start tag. Only lowercase names count, as written in JSX
+// (e.g. `BR` from a DOM's `tagName` gets a closing tag).
+const VOID_TAGS = new Set([
   "area",
   "base",
   "br",
@@ -33,18 +34,7 @@ const VOID_TAGS = createTagSet(
   "source",
   "track",
   "wbr",
-);
-
-/**
- * Creates a set of lowercase tag names with their uppercase and capitalized variants,
- * since HTML tag names are case-insensitive (e.g. `br`, `BR` and `Br`). Other mixed case
- * (e.g. `bR`) is rare and not recognized, so a single lookup does the check.
- */
-function createTagSet(...tags: string[]): Set<string> {
-  return new Set(
-    tags.flatMap((tag) => [tag, tag.toUpperCase(), tag[0]!.toUpperCase() + tag.slice(1)]),
-  );
-}
+]);
 
 // A tag must start with an ASCII letter and must not contain characters
 // that end the tag name or break the markup.
