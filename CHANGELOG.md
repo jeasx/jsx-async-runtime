@@ -2,21 +2,32 @@
 
 ## Unreleased
 
-- HTML and XML are rendered the same way, so the `jsxXML` context option is no longer needed and is ignored. The markup is valid in both:
-  - Boolean attributes are now rendered with an empty string as their value (e.g. `hidden=""` instead of `hidden`).
+Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. Apps that render plain HTML and don't use bytes or Node.js streams as children mostly need to update snapshot tests for the new markup (`hidden=""`, `<br/>`).
+
+### Breaking changes
+
+- **Same markup for HTML and XML:** the `jsxXML` context option (added in 3.2.0) is no longer needed and is ignored. Markup is now written in a form that is valid in both:
+  - `true` attributes render with an empty value, e.g. `hidden=""` instead of `hidden`.
   - Void tags without children are self-closed, e.g. `<br/>` instead of `<br>`.
-  - Void tags with children keep them, e.g. `<link>https://example.com/</link>` instead of `<link>`.
-  - Other tags are always closed, also when empty. If you used `jsxXML: true`, an empty `<entry />` now renders as `<entry></entry>` instead of `<entry/>`, which means the same in XML.
-  - No newline is written after the start tag of `<pre>`, `<textarea>` and `<listing>` anymore: their content is rendered as it is. An HTML parser drops a newline right after the start tag, so prefix content that starts with a newline with another one.
-- Bytes (a `Uint8Array` or `Buffer`) are no longer rendered as UTF-8 text. As a child, an attribute value or a chunk of an `html()` stream, they now fail the render with a `TypeError` that tells you how to decode them. Decode bytes yourself first:
-  - A `fetch()` body: `await response.text()`, or `response.body.pipeThrough(new TextDecoderStream())` to keep streaming, e.g. `html(response.body?.pipeThrough(new TextDecoderStream()))`.
-  - A file: `await readFile(path, "utf8")` or `fs.createReadStream(path, "utf8")`.
+  - Void tags with children keep them, e.g. `<link>https://example.com/</link>` in a feed instead of `<link>`.
+  - Other tags are always closed, also when empty. With `jsxXML: true`, an empty `<entry />` rendered as `<entry/>`; it now renders as `<entry></entry>`, which means the same in XML.
+  - `<pre>`, `<textarea>` and `<listing>` no longer get a newline after their start tag (added in 3.0.2). An HTML parser drops a newline right after the start tag, so if the content starts with a newline, add another one, e.g. `<textarea>{"\n" + value}</textarea>`.
+- **Bytes are no longer rendered:** a `Uint8Array` or `Buffer` as a child, an attribute value or a chunk of an `html()` stream fails the render with a `TypeError` that explains how to decode it, instead of rendering as UTF-8 text. Decode bytes first:
+  - A `fetch()` body: `await response.text()`, or to keep streaming, `response.body.pipeThrough(new TextDecoderStream())`, e.g. `html(response.body?.pipeThrough(new TextDecoderStream()))`.
+  - A file: `await readFile(path, "utf8")`, or `fs.createReadStream(path, "utf8")` for a stream. Without an encoding, a Node.js stream yields `Buffer`s, which fail the render.
   - A `Buffer`: `buffer.toString("utf8")`.
 
-  A `this.jsxToString` override now gets bytes as they are instead of decoded text.
-- Streams that rendering never got to (e.g. a `fetch()` body after an earlier sibling threw, or the children of a tag with an invalid name) are no longer cancelled, and Node.js streams are no longer destroyed. Streams that are being read are still stopped when rendering fails or the reader cancels. Pass Node.js streams as `Readable.toWeb(stream)`, so a failing stream (e.g. a missing file) can't crash Node with an unhandled `'error'` event, which could also happen before.
-- Several streams rendering at the same time with the same context object are no longer tracked separately. Only the stream started last is seen by nested `jsxToString` calls (e.g. in a `this.jsxToString` override), so cancelling one stream can stop the nested renders of another, and cancelling an earlier stream doesn't stop its own. Sharing a context between concurrent renders was never supported: create a new context object for each render.
-- A CommonJS interop copy of the module (e.g. from TypeScript's `esModuleInterop` compiling `import * as runtime`) is no longer recognized as such: `runtime.jsxToString(...)` then uses the copy as its context, shared by all renders. Call the imported functions directly instead, e.g. `import { jsxToString } from "jsx-async-runtime"`. A real namespace import still gets a new empty context per render.
+  In TypeScript, `html()` accepts `string | AsyncIterable<string>`, so passing a byte stream such as `response.body` no longer type-checks. A `this.jsxToString` override gets bytes as they are instead of decoded text. Bytes from another realm (e.g. a `node:vm` context or a Jest environment) aren't recognized anymore and render as a list of numbers (e.g. `104105`). Like other objects from another realm, convert them first.
+- **Unread streams are left alone:** when a render fails, a stream child that rendering never got to (e.g. a `fetch()` body after an earlier sibling threw, or a child of a tag with an invalid name) is no longer cancelled, and an unread Node.js stream is no longer destroyed. Streams that are being read are still stopped when rendering fails or the reader cancels. An unread `fetch()` body keeps its connection until it is garbage-collected.
+
+  Pass Node.js streams as `Readable.toWeb(stream)`: a Node.js stream that fails (e.g. a missing file) while nothing listens for its errors crashes Node with an unhandled `'error'` event. This already happened before when it failed before rendering got to it, also in a render that succeeds; `Readable.toWeb()` prevents it in all cases.
+
+### Changes
+
+These cover cases that were documented as unsupported or that only affect unusual setups.
+
+- **Contexts shared by concurrent streams:** several streams rendering at the same time with the same context object are no longer tracked separately. Nested `jsxToString` calls (e.g. in a `this.jsxToString` override) only see the stream started last, so cancelling one stream can stop the nested renders of another, and cancelling an earlier stream doesn't stop its own. Create a new context object for each render.
+- **CommonJS interop copies of the module:** when TypeScript's `esModuleInterop`, Babel or esbuild compile `import * as runtime` to a plain object, `runtime.jsxToString(...)` now uses that object as its context, shared by all renders, instead of a new empty context. Import the functions by name instead, e.g. `import { jsxToString } from "jsx-async-runtime"`. A native namespace import still gets a new empty context per render.
 
 ## 3.2.1 - 2026-12-14
 
