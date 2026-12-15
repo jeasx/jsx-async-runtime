@@ -35,65 +35,6 @@ test("nested promise child rejects while an earlier sibling is pending", () => {
   );
 });
 
-test("promise in a Set child rejects while an earlier sibling is pending", () => {
-  const Slow = () => delay(30, "a");
-  return rejects(
-    () => (
-      <div>
-        <Slow />
-        {new Set([rejectAfter(5, "set")])}
-      </div>
-    ),
-    "set",
-  );
-});
-
-test("promise in a Map child rejects while an earlier sibling is pending", () => {
-  const Slow = () => delay(30, "a");
-  return rejects(
-    () => (
-      <div>
-        <Slow />
-        {new Map([["key", rejectAfter(5, "map value")]])}
-      </div>
-    ),
-    "map value",
-  );
-});
-
-test("promise as a Map key rejects while an earlier sibling is pending", () => {
-  const Slow = () => delay(30, "a");
-  return rejects(
-    () => (
-      <div>
-        <Slow />
-        {new Map([[rejectAfter(5, "map key"), "value"]])}
-      </div>
-    ),
-    "map key",
-  );
-});
-
-test("promise in an array in a Map child rejects while an earlier sibling is pending", () => {
-  const Slow = () => delay(30, "a");
-  return rejects(
-    () => (
-      <div>
-        <Slow />
-        {new Map([["key", [delay(1, "b"), rejectAfter(5, "array in map")]]])}
-      </div>
-    ),
-    "array in map",
-  );
-});
-
-test("Maps that contain themselves are fine", () => {
-  const map = new Map<unknown, unknown>();
-  map.set("a", map);
-  const First = ({ map }: { map: Map<unknown, unknown> }) => [...map.keys()][0] as string;
-  return equal(<First map={map} />, `a`);
-});
-
 test("promise child of a component rejects while an earlier sibling is pending", () => {
   const Slow = () => delay(30, "a");
   const Wrap = ({ children }: { children: JSX.Children }) => <p>{children}</p>;
@@ -162,21 +103,6 @@ test("promise in an object prop rejects while an earlier sibling is pending", ()
       </div>
     ),
     "object prop",
-  );
-});
-
-test("promise in an array of an object prop rejects while an earlier sibling is pending", () => {
-  const Slow = () => delay(30, "a");
-  const Users = async ({ data }: { data: { users: Promise<string>[] } }) =>
-    (await Promise.all(data.users)).join();
-  return rejects(
-    () => (
-      <div>
-        <Slow />
-        <Users data={{ users: [delay(1, "ada"), rejectAfter(5, "array in object prop")] }} />
-      </div>
-    ),
-    "array in object prop",
   );
 });
 
@@ -281,34 +207,34 @@ test("promise in an array nested several times rejects while an earlier sibling 
   );
 });
 
-// A promise nested two or more levels deep in a plain-object prop must be guarded when the element
-// is created: when rendering ends before it is ever rendered, its rejection is nobody's to handle,
-// so Node would crash with an unhandled rejection.
+// A promise in a plain-object prop must be guarded when the element is created: when rendering
+// ends before it is ever rendered, its rejection is nobody's to handle, so Node would crash
+// with an unhandled rejection.
 
-test("deep promise in an object prop rejects after an earlier sibling threw", () => {
+test("promise in an object prop rejects after an earlier sibling threw", () => {
   const Boom = () => {
     throw new Error("first");
   };
-  const Name = ({ data }: { data: { user: { name: Promise<string> } } }) => data.user.name;
+  const Name = ({ data }: { data: { name: Promise<string> } }) => data.name;
   return rejects(
     () => (
       <div>
         <Boom />
-        <Name data={{ user: { name: rejectAfter(5, "deep boom") } }} />
+        <Name data={{ name: rejectAfter(5, "object boom") }} />
       </div>
     ),
     "first",
   );
 });
 
-test("deep promise in an object attribute is handled when the tag is invalid", async () => {
+test("promise in an object attribute is handled when the tag is invalid", async () => {
   // Rendering succeeds, the attribute is dropped with its invalid tag, and no one ever awaits
   // the promise. Its rejection must still be handled, so it can't crash Node.
   const markup = await Promise.all(
     renderers.map((render) =>
       render(
         createElement("this tag is invalid!", {
-          "data-user": { profile: { name: rejectAfter(5, "deep boom") } },
+          "data-user": { name: rejectAfter(5, "object boom") },
         }),
       ),
     ),
@@ -324,7 +250,7 @@ test("promise in a cyclic object prop is handled without looping", () => {
   };
   const Data = (_: { data: object }) => null;
   return rejects(() => {
-    const data: Record<string, unknown> = { user: { name: rejectAfter(5, "cyclic boom") } };
+    const data: Record<string, unknown> = { name: rejectAfter(5, "cyclic boom") };
     data.self = data;
     return (
       <div>
@@ -333,20 +259,4 @@ test("promise in a cyclic object prop is handled without looping", () => {
       </div>
     );
   }, "first");
-});
-
-test("promise in an array nested in an object prop rejects after an earlier sibling threw", () => {
-  const Boom = () => {
-    throw new Error("first");
-  };
-  const Data = (_: { data: object }) => null;
-  return rejects(
-    () => (
-      <div>
-        <Boom />
-        <Data data={{ user: { tags: [rejectAfter(5, "nested boom")] } }} />
-      </div>
-    ),
-    "first",
-  );
 });

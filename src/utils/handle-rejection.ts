@@ -1,26 +1,25 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
-import { forEachInCollection, forEachItem } from "./for-each-item.js";
-import { isCollection } from "./is-collection.js";
 import { noOp } from "./no-op.js";
 
 // Skips keys inherited from a polluted `Object.prototype`. Module-local for V8's fast path,
 // see attributes-to-string.ts.
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 
-// How many levels of plain objects are walked, e.g. `data={{ user: { profile: loadProfile() } }}`.
-// Bounds the walk, so cyclic data (e.g. `data.self = data`) ends without a `seen` set.
-const MAX_OBJECT_DEPTH = 5;
+// How many levels of nested arrays are walked, e.g. children like `[<Header />, ids.map(load)]`
+// or a component that returns `[<Slow />, [[promise]]]`. Bounds the walk, so an array that
+// contains itself ends without a `seen` set.
+const MAX_ARRAY_DEPTH = 3;
 
 /**
  * Promises start before rendering gets to them and may reject in the meantime.
  * Marks such a rejection as handled, so Node doesn't crash with an unhandled rejection.
  * Whoever awaits the promise later (the renderer or a component) still gets the error.
  *
- * Walks into arrays (from `start` on), Sets and Maps (keys and values), e.g. children like
- * `{[<Header />, ids.map(loadItem)]}` or an array prop, and into plain objects nested in plain
- * objects, a few levels deep, e.g. a prop like `data={{ user: { profile: loadProfile() } }}`.
- * Plain objects in collections aren't walked, so passing large or cyclic data (e.g. rows that
- * reference their parent) to many elements stays cheap and safe.
+ * Covers a promise passed as is, promises in an array (from `start` on) and in the arrays
+ * nested in it, e.g. children like `{[<Header />, ids.map(loadItem)]}`, and promises that are
+ * values of a plain object, e.g. a prop like `data={{ user: loadUser() }}`. Promises nested
+ * deeper in objects, in objects inside arrays, or in a `Set` or `Map` aren't looked for,
+ * so passing large data (e.g. rows) to many elements stays cheap.
  */
 export function handleRejection(value: unknown, start = 0): void {
   if (typeof value !== "object" || value === null) {
@@ -29,13 +28,11 @@ export function handleRejection(value: unknown, start = 0): void {
   // Checked from cheap to costly, since this runs for every prop of every element.
   if (value instanceof Promise) {
     ignoreRejection(value);
-  } else if (isCollection(value)) {
-    forEachInCollection(value, ignoreRejection, start);
-  } else if (!isJsxNode(value)) {
+  } else if (Array.isArray(value)) {
+    handleArray(value, start, MAX_ARRAY_DEPTH);
+  } else if (!isJsxNode(value) && isPlainObject(value)) {
     // Elements are skipped, since their props were handled when they were created.
-    if (isPlainObject(value)) {
-      handleObject(value as Record<string, unknown>, MAX_OBJECT_DEPTH);
-    }
+    handleObject(value as Record<string, unknown>);
   }
 }
 
@@ -44,33 +41,32 @@ function isPlainObject(value: object): boolean {
   return prototype === Object.prototype || prototype === null;
 }
 
-/** Handles the values of a plain object, and of the plain objects nested in it (`depth` levels). */
-function handleObject(record: Record<string, unknown>, depth: number): void {
-  for (const key in record) {
-    if (!hasOwnProperty.call(record, key)) {
-      continue;
-    }
-    const item = record[key];
-    if (
-      depth > 1 &&
-      typeof item === "object" &&
-      item !== null &&
-      !(item instanceof Promise) &&
-      !isCollection(item) &&
-      !isJsxNode(item) &&
-      isPlainObject(item)
-    ) {
-      handleObject(item as Record<string, unknown>, depth - 1);
-    } else {
-      forEachItem(item, ignoreRejection);
+/** Handles the promises in an array, and in the arrays nested in it (`depth` levels). */
+function handleArray(array: unknown[], start: number, depth: number): void {
+  for (let index = start; index < array.length; index++) {
+    const item = array[index];
+    if (item instanceof Promise) {
+      ignoreRejection(item);
+    } else if (depth > 1 && Array.isArray(item)) {
+      handleArray(item, 0, depth - 1);
     }
   }
 }
 
-function ignoreRejection(item: object): void {
-  // Deliberately not isPromise(): only native promises report unhandled rejections,
-  // and calling then() on other thenables can start work early (e.g. a lazy query builder).
-  if (item instanceof Promise) {
-    item.then(undefined, noOp);
+/** Handles the promises that are own values of a plain object. */
+function handleObject(record: Record<string, unknown>): void {
+  for (const key in record) {
+    if (hasOwnProperty.call(record, key)) {
+      const item = record[key];
+      if (item instanceof Promise) {
+        ignoreRejection(item);
+      }
+    }
   }
+}
+
+// Deliberately `instanceof Promise`, not isPromise(): only native promises report unhandled
+// rejections, and calling then() on other thenables can start work early (e.g. a lazy query builder).
+function ignoreRejection(promise: Promise<unknown>): void {
+  promise.then(undefined, noOp);
 }
