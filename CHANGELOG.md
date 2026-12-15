@@ -14,6 +14,7 @@
   - A `Buffer`: `buffer.toString("utf8")`.
 
   A `this.jsxToString` override now gets bytes as they are instead of decoded text.
+- Several streams rendering at the same time with the same context object are no longer tracked separately. Only the stream started last is seen by nested `jsxToString` calls (e.g. in a `this.jsxToString` override), so cancelling one stream can stop the nested renders of another, and cancelling an earlier stream doesn't stop its own. Sharing a context between concurrent renders was never supported: create a new context object for each render.
 - A CommonJS interop copy of the module (e.g. from TypeScript's `esModuleInterop` compiling `import * as runtime`) is no longer recognized as such: `runtime.jsxToString(...)` then uses the copy as its context, shared by all renders. Call the imported functions directly instead, e.g. `import { jsxToString } from "jsx-async-runtime"`. A real namespace import still gets a new empty context per render.
 
 ## 3.2.1 - 2026-12-14

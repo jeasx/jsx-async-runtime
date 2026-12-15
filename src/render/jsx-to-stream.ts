@@ -44,7 +44,7 @@ export function jsxToStream(
 
   // Set in `start`, which the stream calls right away (the controller only exists there).
   let writer: Writer;
-  // Leaves the stream group of the context, see attachStreamWriter().
+  // Unregisters the stream as the one that renders the context, see attachStreamWriter().
   let end: () => void;
 
   const source: UnderlyingDefaultSource<string> = {
@@ -86,9 +86,9 @@ export function jsxToStream(
       writer.resume();
     },
     cancel() {
+      // Nested renders see the cancel through the writer. It stays registered until rendering
+      // ends, so nested renders that start in the meantime stop right away, too.
       cancelWriter(writer);
-      // Right away, so nested renders that only this stream kept going stop now.
-      end();
     },
   };
 
