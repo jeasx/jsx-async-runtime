@@ -1,6 +1,5 @@
 import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
-import { resolveContext } from "../utils/resolve-context.js";
 import { createStringWriter } from "../utils/writer.js";
 import { renderElement } from "./render-element.js";
 
@@ -19,7 +18,7 @@ export function jsxToString(
   jsxElement: JSX.Element | PromiseLike<JSX.Element>,
 ): string | Promise<string> {
   try {
-    const context = resolveContext(this);
+    const context = this ?? {};
     const writer = createStringWriter();
     const pending = renderElement.call(context, jsxElement, writer);
     return isPromise(pending) ? pending.then(() => writer.buffer) : writer.buffer;

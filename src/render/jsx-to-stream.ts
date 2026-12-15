@@ -1,6 +1,4 @@
-import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
-import { resolveContext } from "../utils/resolve-context.js";
 import { cancelWriter, createStreamWriter, enqueueBuffer, type Writer } from "../utils/writer.js";
 import { renderElement } from "./render-element.js";
 
@@ -22,20 +20,7 @@ export function jsxToStream(
   this: any,
   jsxElement: JSX.Element | PromiseLike<JSX.Element>,
 ): ReadableStream<string> {
-  let context: any;
-  try {
-    context = resolveContext(this);
-  } catch (error) {
-    // Report errors through the stream, like a component that throws,
-    // and like jsxToString(), which returns a rejected promise. A promise passed in is never
-    // awaited then, so its rejection must not crash Node.
-    handleRejection(jsxElement);
-    return new ReadableStream<string>({
-      start(controller) {
-        controller.error(error);
-      },
-    });
-  }
+  const context = this ?? {};
 
   // Set in `start`, which the stream calls right away (the controller only exists there).
   let writer: Writer;

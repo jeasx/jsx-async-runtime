@@ -28,34 +28,25 @@ test("render without 'this' context gets a new empty context", async () => {
   }
 });
 
-test("render via namespace import gets a new empty context", async () => {
+test("render via namespace import uses the namespace as context", async () => {
   // `runtime.jsxToString(...)` passes the read-only module namespace as `this`.
   const runtime = await import("jsx-async-runtime");
-  function App(this: any) {
-    this.user = "ada";
-    // The namespace's jsxToString export must not be taken for an override.
-    assert.strictEqual(this.jsxToString, undefined);
-    return (
-      <div>
-        <section>
-          <Greeting />
-        </section>
-      </div>
-    );
+  // Reading works: the namespace's jsxToString export isn't taken for an override.
+  function Reader(this: any) {
+    return <p>{this.user ?? "none"}</p>;
   }
-  async function Greeting(this: any) {
-    await delay(1);
+  assert.strictEqual(await runtime.jsxToString(<Reader />), `<p>none</p>`);
+  assert.strictEqual(
+    (await streamToChunks(runtime.jsxToStream(<Reader />))).join(""),
+    `<p>none</p>`,
+  );
+  // Writing fails, since a namespace can't be extended.
+  function Writer(this: any) {
+    this.user = "ada";
     return <p>{this.user}</p>;
   }
-  assert.strictEqual(
-    await runtime.jsxToString(<App />),
-    `<div><section><p>ada</p></section></div>`,
-  );
-  // Without an override, nested markup is still sent before the async component.
-  assert.deepStrictEqual(await streamToChunks(runtime.jsxToStream(<App />)), [
-    `<div><section>`,
-    `<p>ada</p></section></div>`,
-  ]);
+  await assert.rejects(async () => runtime.jsxToString(<Writer />), TypeError);
+  await assert.rejects(streamToChunks(runtime.jsxToStream(<Writer />)), TypeError);
 });
 
 test("context holding the runtime's jsxToString is kept", async () => {
@@ -86,7 +77,7 @@ test("context holding the runtime's jsxToString is kept", async () => {
 });
 
 test("context spread from the module is kept", async () => {
-  // A spread copies the exports, but not the namespace's "Module" tag, so it is a context.
+  // A spread copies the exports into a plain object, which components can write to.
   const runtime = await import("jsx-async-runtime");
   function App(this: any) {
     return <p>{this.user}</p>;
