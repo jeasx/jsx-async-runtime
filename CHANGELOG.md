@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.0 - Unreleased
+
+- Boolean attributes are now rendered with an empty string as their value (e.g. `hidden=""` instead of `hidden`). This is valid in both HTML and XML, but the resulting markup differs slightly from previous versions, so you may need to update your tests.
+
 ## 3.2.1 - 2026-12-14
 
 ### Fixes

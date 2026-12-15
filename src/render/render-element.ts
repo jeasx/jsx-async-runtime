@@ -185,8 +185,8 @@ function renderTagElement(
   }
   // Decided once here: choosing between HTML and XML after the attributes (e.g. at each call
   // of the tag renderer) made the HTML path about 4% slower in the benchmark.
+  const attributes = attributesToString(props);
   if (isXML(this)) {
-    const attributes = attributesToString(props, true);
     if (typeof attributes !== "string") {
       // Promise attributes: send the markup so far while they load.
       return flushAndAwait(writer, attributes).then(($attributes) =>
@@ -195,7 +195,6 @@ function renderTagElement(
     }
     return renderXMLTag.call(this, tag, attributes, children, writer);
   } else {
-    const attributes = attributesToString(props, false);
     if (typeof attributes !== "string") {
       // Promise attributes: send the markup so far while they load.
       return flushAndAwait(writer, attributes).then(($attributes) =>

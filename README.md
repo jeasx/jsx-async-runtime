@@ -245,7 +245,7 @@ Attributes use their HTML names (`class`, `for`, `onclick`), not the React names
 | Value                                           | Renders as                                                    |
 | ----------------------------------------------- | ------------------------------------------------------------- |
 | `"text"`                                        | `name="text"` (escaped)                                       |
-| `true`                                          | `name` (`name=""` in [XML mode](#xml))                        |
+| `true`                                          | `name=""`                                                     |
 | `false`, `null`, `undefined`                    | nothing                                                       |
 | function or symbol                              | nothing                                                       |
 | element or `html()`, e.g. `title={<b />}`       | nothing                                                       |

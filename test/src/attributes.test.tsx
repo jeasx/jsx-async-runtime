@@ -16,7 +16,7 @@ test("boolean attributes", () =>
       defer=""
       autofocus="autofocus"
     />,
-    `<div hidden autocapitalize="off" contenteditable defer="" autofocus="autofocus"></div>`,
+    `<div hidden="" autocapitalize="off" contenteditable="" defer="" autofocus="autofocus"></div>`,
   ));
 
 test("null or undefined attributes", () =>
@@ -141,7 +141,7 @@ test("promise attributes are awaited", () =>
     >
       x
     </div>,
-    `<div id="a" title="&lt;t&gt;" class="b c" style="color: red" hidden data-x="{&quot;y&quot;:1}">x</div>`,
+    `<div id="a" title="&lt;t&gt;" class="b c" style="color: red" hidden="" data-x="{&quot;y&quot;:1}">x</div>`,
   ));
 
 test("own __proto__ attribute renders the same with promise attributes", async () => {
