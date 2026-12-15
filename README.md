@@ -277,7 +277,7 @@ Components using `this` must be regular `function`s, not arrow functions. Create
 
 ## Streaming
 
-Instead of waiting for the complete document, you can stream the markup with `jsxToStream`. It renders in the same order as `jsxToString`, but returns a `ReadableStream<string>`. Markup rendered so far is sent as a chunk whenever rendering waits for an async component, so the browser can start loading styles and scripts from the `<head>` while slow data is still being fetched. Large pages are also sent in chunks of about 16,000 characters, even when no component is async, and rendering pauses while the client is slow to read, so the complete page doesn't have to be held in memory. A chunk ends at the first element after that, so a single large value (e.g. a long text or `html()` string) is sent as one larger chunk.
+Instead of waiting for the complete document, you can stream the markup with `jsxToStream`. It renders in the same order as `jsxToString`, but returns a `ReadableStream<string>`. Markup rendered so far is sent as a chunk whenever rendering waits for an async component, so the browser can start loading styles and scripts from the `<head>` while slow data is still being fetched. A page without async components is sent as one chunk when it is done. Rendering doesn't pause for a client that is slow to read: markup the client hasn't read yet is kept in memory, at most the whole page, as with `jsxToString`.
 
 ```jsx
 import { jsxToStream } from "jsx-async-runtime";

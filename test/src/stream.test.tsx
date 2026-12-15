@@ -1,4 +1,4 @@
-import { createElement, html, jsxToStream, jsxToString } from "jsx-async-runtime";
+import { createElement, jsxToStream, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { setFlagsFromString } from "node:v8";
@@ -49,63 +49,6 @@ test("stream sends async iterable items as they arrive", async () => {
   const chunks = await streamToChunks(jsxToStream(<ul>{items()}</ul>));
   // Like promise children, the markup so far is sent while waiting for each item.
   assert.deepStrictEqual(chunks, [`<ul>`, `<li>1</li>`, `<li>2</li>`, `</ul>`]);
-});
-
-test("stream splits large sync markup into chunks", async () => {
-  const rows = Array.from({ length: 10000 }, (_, i) => <p>row {i}</p>);
-  const chunks = await streamToChunks(jsxToStream(<div>{rows}</div>));
-  assert.ok(chunks.length > 1, `got ${chunks.length} chunk(s)`);
-  for (const chunk of chunks) {
-    // A chunk ends at the first element boundary after 16 KB.
-    assert.ok(chunk.length < 17 * 1024, `chunk of ${chunk.length} characters`);
-  }
-  assert.strictEqual(chunks.join(""), await jsxToString(<div>{rows}</div>));
-});
-
-test("stream sends a single large child as one chunk", async () => {
-  // The buffer is sent once the large child made it full, so the closing tag follows on its own.
-  // Strings are never cut, so an emoji (a surrogate pair) can't be split between chunks.
-  const text = "😀".repeat(20001);
-  const markup = html(`<p>${"a".repeat(50000)}</p>`);
-  assert.deepStrictEqual(await streamToChunks(jsxToStream(<div>{text}</div>)), [
-    `<div>${text}`,
-    `</div>`,
-  ]);
-  assert.deepStrictEqual(await streamToChunks(jsxToStream(<div>{markup}</div>)), [
-    `<div><p>${"a".repeat(50000)}</p>`,
-    `</div>`,
-  ]);
-});
-
-test("stream waits for the reader", async () => {
-  let calls = 0;
-  const Item = async () => {
-    calls++;
-    await null;
-    return "x".repeat(1000);
-  };
-  const items = Array.from({ length: 100 }, () => <Item />);
-  const stream = jsxToStream.call({}, <div>{items}</div>);
-  await delay(20);
-  assert.ok(calls > 0 && calls < 100, `rendered ${calls} components without a read`);
-  const markup = (await streamToChunks(stream)).join("");
-  assert.strictEqual(calls, 100);
-  assert.strictEqual(markup, `<div>${"x".repeat(100 * 1000)}</div>`);
-});
-
-test("stream pauses large sync markup for the reader", async () => {
-  let calls = 0;
-  const Item = () => {
-    calls++;
-    return "x".repeat(1000);
-  };
-  const items = Array.from({ length: 100 }, () => <Item />);
-  const stream = jsxToStream.call({}, <div>{items}</div>);
-  await delay(20);
-  assert.ok(calls > 0 && calls < 100, `rendered ${calls} components without a read`);
-  const markup = (await streamToChunks(stream)).join("");
-  assert.strictEqual(calls, 100);
-  assert.strictEqual(markup, `<div>${"x".repeat(100 * 1000)}</div>`);
 });
 
 test("stream errors on sync component error", () => {
@@ -190,22 +133,6 @@ test("stream cancelled while a promise child is pending stops before the next pr
   await reader.cancel();
   await delay(50);
   assert.strictEqual(awaited, false);
-});
-
-test("stream cancel stops a paused render", async () => {
-  let calls = 0;
-  const Item = async () => {
-    calls++;
-    await null;
-    return "x".repeat(1000);
-  };
-  const items = Array.from({ length: 100 }, () => <Item />);
-  const stream = jsxToStream.call({}, <div>{items}</div>);
-  await delay(20);
-  const paused = calls;
-  await stream.cancel();
-  await delay(20);
-  assert.ok(calls <= paused + 1, `rendered ${calls - paused} components after cancel`);
 });
 
 test("stream cancel stops an async iterable", async () => {

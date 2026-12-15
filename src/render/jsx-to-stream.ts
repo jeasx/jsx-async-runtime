@@ -1,15 +1,11 @@
 import { isPromise } from "../utils/is-promise.js";
-import { cancelWriter, createStreamWriter, enqueueBuffer, type Writer } from "../utils/writer.js";
+import { cancelWriter, createStreamWriter, type Writer } from "../utils/writer.js";
 import { renderElement } from "./render-element.js";
-
-// Characters collected before they are sent early, and queued in the stream before rendering pauses.
-const CHUNK_SIZE = 16 * 1024;
 
 /**
  * Renders a JSX element to a stream of strings.
  * Markup rendered so far is sent as a chunk whenever rendering waits
- * (e.g. for an async component, a promise or an async iterable), and whenever
- * about 16,000 characters of markup have piled up, so large sync pages are streamed as well.
+ * (e.g. for an async component, a promise or an async iterable).
  *
  * @param this - Optional context passed to all components (e.g. `jsxToStream.call({}, jsx)`).
  *   Without one, the render gets a new empty object, so components can always write to `this`.
@@ -27,15 +23,13 @@ export function jsxToStream(
 
   const source: UnderlyingDefaultSource<string> = {
     start(controller) {
-      writer = createStreamWriter(controller, CHUNK_SIZE);
+      writer = createStreamWriter(controller);
       const done = () => {
         // The reader is gone, so the stream must not be written or closed anymore.
         if (writer.cancelled) {
           return;
         }
-        // Enqueue the rest directly instead of calling flush(): nothing renders after it,
-        // so there is no need to wait for the reader to catch up.
-        enqueueBuffer(writer, controller);
+        writer.flush();
         controller.close();
       };
       const fail = (error: unknown) => {
@@ -54,17 +48,10 @@ export function jsxToStream(
         fail(error);
       }
     },
-    // The reader wants more, so a render paused by backpressure continues.
-    pull() {
-      writer.resume();
-    },
     cancel() {
       cancelWriter(writer);
     },
   };
 
-  return new ReadableStream<string>(source, {
-    highWaterMark: CHUNK_SIZE,
-    size: (chunk) => chunk.length,
-  });
+  return new ReadableStream<string>(source);
 }

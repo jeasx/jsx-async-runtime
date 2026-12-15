@@ -8,7 +8,7 @@ import { bytesError } from "../utils/bytes-error.js";
 import { isIterable } from "../utils/is-iterable.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
-import { flushAndAwait, flushIfFull, throwIfCancelled, type Writer } from "../utils/writer.js";
+import { flushAndAwait, throwIfCancelled, type Writer } from "../utils/writer.js";
 import { attributesToString } from "./attributes-to-string.js";
 import { escapeHTML } from "./escape-entities.js";
 // Circular import: only used while rendering, never while loading.
@@ -226,8 +226,7 @@ export function renderChildren(
         // Continues with this child, which renderChildrenAsync() awaits right away.
         return renderChildrenAsync.call(this, children, i - 1, undefined, writer);
       }
-      // Send large sync markup early; continue async if the reader is behind.
-      const pending = renderNested.call(this, child, writer) || flushIfFull(writer);
+      const pending = renderNested.call(this, child, writer);
       if (isPromise(pending)) {
         handleRejection(children, i + 1);
         return renderChildrenAsync.call(this, children, i, pending, writer);
@@ -263,10 +262,6 @@ async function renderChildrenAsync(
     if (isPromise(pending)) {
       await pending;
     }
-    const flushed = flushIfFull(writer);
-    if (flushed) {
-      await flushed;
-    }
   }
 }
 
@@ -282,13 +277,13 @@ async function renderAsyncIterable(
   iterable: AsyncIterable<JSX.Element>,
   writer: Writer,
 ): Promise<void> {
-  await writer.flush();
+  writer.flush();
   for await (const item of iterable) {
     // Don't render or pull more items once the stream reader is gone.
     throwIfCancelled(writer);
     // Promise items (e.g. from a `ReadableStream`) are awaited like in arrays.
     await renderAwaitable.call(this, item, writer);
-    await writer.flush();
+    writer.flush();
   }
 }
 
