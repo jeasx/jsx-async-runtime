@@ -96,9 +96,25 @@ console.log(await jsxToString(<Todos />));
 
 Promises passed as children are awaited as well, e.g. `<div>{loadGreeting()}</div>`. The output order always matches the order in your JSX. Attribute values aren't awaited: a promise as an attribute value fails the render with a `TypeError`, so await it in the component first, e.g. `<img src={await loadImageUrl()} />`.
 
-Besides arrays, any other iterable can be used as children, e.g. a `Set`, a generator or `users.values().map((user) => <li>{user.name}</li>)`. Components may return them as well. Generators and other iterators are read when they are rendered and can be read only once, so render each one only once. All their items are read before the first one renders, like `Array.from()` does, so a long generator is held in memory and an endless one never ends. To stream a long list as it goes, use an async generator (see below).
+Besides arrays, any other iterable can be used as children, e.g. a `Set`, a generator or `users.values().map((user) => <li>{user.name}</li>)`. Components may return them as well. Generators and other iterators are read when they are rendered and can be read only once, so render each one only once. All their items are read before the first one renders, like `Array.from()` does, so a long generator is held in memory and an endless one never ends. To stream a long list as it goes, use an async generator instead.
 
-Bytes (a `Uint8Array` or `Buffer`) can't be rendered and fail the render with a `TypeError`, as children, as attribute values and as chunks of a stream. Decode them first, e.g. `await readFile(path, "utf8")`, `await response.text()` or, for a stream, `response.body.pipeThrough(new TextDecoderStream())`.
+Async iterables can be used the same way, e.g. an async generator or a `ReadableStream`. Their items are rendered in order as they arrive, and `jsxToStream` sends the markup so far while waiting for each item. An async generator component lets you render rows straight from a paginated API or a database cursor:
+
+```jsx
+async function* Users() {
+  for await (const user of db.users.find()) {
+    yield <li>{user.name}</li>;
+  }
+}
+
+<ul>
+  <Users />
+</ul>;
+```
+
+If rendering fails or the stream reader cancels, the source is stopped like a `for await` loop does on `break`: an async generator runs its `finally` block and can close the cursor, and a `ReadableStream` is cancelled. A cancel takes effect once the promise or item that rendering waits for arrives, so give calls that may never settle a timeout, e.g. `fetch(url, { signal: AbortSignal.timeout(5000) })`. A stream child that rendering never got to (e.g. a `fetch()` body after an earlier component threw) is left as it is and keeps its connection until it is garbage-collected, so start such requests inside the component that renders them where you can. Pass a Node.js stream (e.g. from `fs.createReadStream(path, "utf8")`) as `Readable.toWeb(stream)`: a Node.js stream that fails (e.g. a missing file) before anything listens for its errors crashes Node. An async iterable can be read only once, so render each one only once.
+
+Bytes (a `Uint8Array` or `Buffer`) can't be rendered and fail the render with a `TypeError`, as children, as attribute values and as items of a stream child. Decode them first, e.g. `await readFile(path, "utf8")`, `await response.text()` or, for a stream, `response.body.pipeThrough(new TextDecoderStream())`.
 
 Objects with their own `toString` method, e.g. a `Date`, `URL`, `Error` or an instance of your own class, render their string form, escaped like any other string: `<p>{new URL("https://example.com")}</p>` renders `<p>https://example.com/</p>`. Plain objects (e.g. parsed JSON) and class instances without their own `toString` render nothing instead of `[object Object]`. Iterables render their items instead, even when they have their own `toString`, so convert them first if you want their string form: a `URLSearchParams` renders `a1b2`, while `{String(params)}` renders `a=1&amp;b=2`. In TypeScript, `createElement` and typed component children don't accept such objects, so convert them first, e.g. `createElement("p", null, String(url))`. Children of HTML and SVG tags in JSX aren't type-checked, since tags accept unknown attributes.
 
@@ -114,22 +130,6 @@ async function Loader({ children }) {
 
 <Loader>{(data) => <p>{data.title}</p>}</Loader>;
 ```
-
-Async iterables work the same way, e.g. an async generator or a `ReadableStream`. Their items are rendered in order as they arrive, and `jsxToStream` sends the markup so far while waiting for each item. An async generator component lets you render rows straight from a paginated API or a database cursor:
-
-```jsx
-async function* Users() {
-  for await (const user of db.users.find()) {
-    yield <li>{user.name}</li>;
-  }
-}
-
-<ul>
-  <Users />
-</ul>;
-```
-
-If rendering fails or the stream reader cancels, the source is stopped like a `for await` loop does on `break`, so an async generator runs its `finally` block and can close the cursor. A cancel takes effect once the item that rendering waits for arrives: a source that is waiting for its next item (e.g. a slow query, a live feed that went quiet or a `fetch()` body whose server stopped sending) isn't interrupted, and neither is a promise child or async component that never settles. Give calls that may never settle a timeout, e.g. `fetch(url, { signal: AbortSignal.timeout(5000) })`. Only streams that rendering has started to read are stopped: a stream child that rendering never got to (e.g. a `fetch()` body after an earlier component threw) is left as it is. A `fetch()` body then keeps its connection until it is garbage-collected, so start such requests inside the component that renders them where you can. A Node.js stream (e.g. from `fs.createReadStream(path, "utf8")`) crashes Node when it fails (e.g. a missing file) before anything listens for its errors, also when rendering just hasn't got to it yet. Convert it with `Readable.toWeb(stream)` before passing it as a child, which handles its errors. An async iterable can be read only once, so render each one only once.
 
 Async components run one after another: a component is only called once everything before it has finished rendering. Two sibling components that each wait one second take two seconds in total. To load data in parallel, start the work first and pass the promises down, either as children or as props:
 
@@ -275,7 +275,7 @@ Components using `this` must be regular `function`s, not arrow functions. Create
 
 ## Streaming
 
-Instead of waiting for the complete document, you can stream the markup with `jsxToStream`. It renders in the same order as `jsxToString`, but returns a `ReadableStream<string>`. Markup rendered so far is sent as a chunk whenever rendering waits for an async component, so the browser can start loading styles and scripts from the `<head>` while slow data is still being fetched. A page without async components is sent as one chunk when it is done. Rendering doesn't pause for a client that is slow to read: markup the client hasn't read yet is kept in memory, at most the whole page, as with `jsxToString`.
+Instead of waiting for the complete document, you can stream the markup with `jsxToStream`. It renders in the same order as `jsxToString`, but returns a `ReadableStream<string>`. Markup rendered so far is sent as a chunk whenever rendering waits for an async component, a promise or the next item of an async iterable, so the browser can start loading styles and scripts from the `<head>` while slow data is still being fetched. A page without async components is sent as one chunk when it is done. Rendering doesn't pause for a client that is slow to read: markup the client hasn't read yet is kept in memory, at most the whole page, as with `jsxToString`.
 
 ```jsx
 import { jsxToStream } from "jsx-async-runtime";
