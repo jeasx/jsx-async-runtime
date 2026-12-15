@@ -22,7 +22,7 @@ export function jsxToString(
   jsxElement: JSX.Element | PromiseLike<JSX.Element>,
 ): string | Promise<string> {
   try {
-    const context = resolveContext(this, "jsxToString", jsxToString);
+    const context = resolveContext(this);
     const writer = createStringWriter(getStreamGroup(context));
     const pending = renderElement.call(context, jsxElement, writer);
     return isPromise(pending)

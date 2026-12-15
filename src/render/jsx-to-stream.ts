@@ -30,7 +30,7 @@ export function jsxToStream(
 ): ReadableStream<string> {
   let context: any;
   try {
-    context = resolveContext(this, "jsxToStream", jsxToStream);
+    context = resolveContext(this);
   } catch (error) {
     // Report errors through the stream, like a component that throws,
     // and like jsxToString(), which returns a rejected promise.

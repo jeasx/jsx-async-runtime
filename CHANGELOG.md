@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.3.0 - Unreleased
+## Unreleased
 
 - HTML and XML are rendered the same way, so the `jsxXML` context option is no longer needed and is ignored. The markup is valid in both:
   - Boolean attributes are now rendered with an empty string as their value (e.g. `hidden=""` instead of `hidden`).
@@ -8,6 +8,7 @@
   - Void tags with children keep them, e.g. `<link>https://example.com/</link>` instead of `<link>`.
   - Other tags are always closed, also when empty. If you used `jsxXML: true`, an empty `<entry />` now renders as `<entry></entry>` instead of `<entry/>`, which means the same in XML.
   - No newline is written after the start tag of `<pre>`, `<textarea>` and `<listing>` anymore: their content is rendered as it is. An HTML parser drops a newline right after the start tag, so prefix content that starts with a newline with another one.
+- A CommonJS interop copy of the module (e.g. from TypeScript's `esModuleInterop` compiling `import * as runtime`) is no longer recognized as such: `runtime.jsxToString(...)` then uses the copy as its context, shared by all renders. Call the imported functions directly instead, e.g. `import { jsxToString } from "jsx-async-runtime"`. A real namespace import still gets a new empty context per render.
 
 ## 3.2.1 - 2026-12-14
 

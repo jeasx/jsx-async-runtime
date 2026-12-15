@@ -58,43 +58,8 @@ test("render via namespace import gets a new empty context", async () => {
   ]);
 });
 
-test("render via CommonJS interop copy of the module gets a new empty context", async () => {
-  // TypeScript's `esModuleInterop` compiles `import * as runtime` to a plain object
-  // with a getter per export and `default` set to the module itself (like Babel and esbuild),
-  // which `runtime.jsxToString(...)` passes as `this`.
-  const namespace = await import("jsx-async-runtime");
-  const runtime: any = {};
-  for (const key of Object.keys(namespace)) {
-    Object.defineProperty(runtime, key, { enumerable: true, get: () => (namespace as any)[key] });
-  }
-  Object.defineProperty(runtime, "default", { enumerable: true, value: namespace });
-  function App(this: any) {
-    const seen = this.user ?? "none";
-    this.user = "ada";
-    // The copy's jsxToString export must not be taken for an override.
-    assert.strictEqual(this.jsxToString, undefined);
-    return (
-      <p>
-        {seen} <Greeting />
-      </p>
-    );
-  }
-  function Greeting(this: any) {
-    return this.user;
-  }
-  // The copy is shared by all renders, so a reused context would leak data between them.
-  for (let i = 0; i < 2; i++) {
-    assert.strictEqual(await runtime.jsxToString(<App />), `<p>none ada</p>`);
-    assert.strictEqual(
-      (await streamToChunks(runtime.jsxToStream(<App />))).join(""),
-      `<p>none ada</p>`,
-    );
-  }
-});
-
 test("context holding the runtime's jsxToString is kept", async () => {
   // A context may hold `jsxToString`, so components can call `this.jsxToString(...)`.
-  // It must not be taken for a copy of the module and replaced by an empty context.
   function App(this: any) {
     return (
       <div>
@@ -120,21 +85,8 @@ test("context holding the runtime's jsxToString is kept", async () => {
   ]);
 });
 
-test("context holding several runtime exports is kept", async () => {
-  // Only a context holding all function exports is taken for a copy of the module.
-  function App(this: any) {
-    return <p>{this.user}</p>;
-  }
-  const context = () => ({ jsxToString, jsxToStream, isJsxNode, html, user: "ada" });
-  assert.strictEqual(await jsxToString.call(context(), <App />), `<p>ada</p>`);
-  assert.strictEqual(
-    (await streamToChunks(jsxToStream.call(context(), <App />))).join(""),
-    `<p>ada</p>`,
-  );
-});
-
 test("context spread from the module is kept", async () => {
-  // It holds every export, but its own data too, so it must not be replaced by an empty context.
+  // A spread copies the exports, but not the namespace's "Module" tag, so it is a context.
   const runtime = await import("jsx-async-runtime");
   function App(this: any) {
     return <p>{this.user}</p>;
