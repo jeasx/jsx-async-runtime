@@ -219,12 +219,6 @@ test("props that aren't rendered as attributes are not awaited", async () => {
   assert.strictEqual(thenCalled, false);
 });
 
-test("bytes attribute renders as UTF-8 text", () =>
-  equal(
-    <div title={new TextEncoder().encode(`"Grüße"`) as any} />,
-    `<div title="&quot;Grüße&quot;"></div>`,
-  ));
-
 test("Map, Set and class instances without toString render nothing", () => {
   class Point {
     x = 1;

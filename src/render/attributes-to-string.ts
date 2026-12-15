@@ -1,8 +1,7 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
 import { createNameValidator } from "../utils/create-name-validator.js";
-import { decodeBytes } from "../utils/decode-bytes.js";
 import { handleRejection } from "../utils/handle-rejection.js";
-import { isByteArray } from "../utils/is-byte-array.js";
+import { bytesError } from "../utils/bytes-error.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
 import { escapeHTML } from "./escape-entities.js";
@@ -115,9 +114,10 @@ function attributeToString(key: string, value: unknown): string {
       // instead of `key="undefined"`.
       return json === undefined ? "" : `${key}="${escapeHTML(json)}"`;
     }
-    // Bytes render as UTF-8 text, like they do as children, instead of a list of numbers.
-    if (isByteArray(value)) {
-      return `${key}="${escapeHTML(decodeBytes(value))}"`;
+    // Bytes would render as a list of numbers (or decoded, for a `Buffer`), so fail
+    // like bytes children do.
+    if (value instanceof Uint8Array) {
+      throw bytesError();
     }
   }
   // Like children, only objects with their own string form (e.g. `Date`, `URL`) render it.

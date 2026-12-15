@@ -8,7 +8,7 @@ import { streamToChunks } from "./helpers/stream-to-chunks.js";
 
 // html() also accepts a trusted stream of markup, whose chunks render without escaping.
 
-function streamOf(...chunks: (string | Uint8Array)[]): ReadableStream<string | Uint8Array> {
+function streamOf(...chunks: string[]): ReadableStream<string> {
   return new ReadableStream({
     start(controller) {
       for (const chunk of chunks) controller.enqueue(chunk);
@@ -33,22 +33,6 @@ test("chunks of an async generator render raw", async () => {
   }
   for (const render of renderers) {
     assert.strictEqual(await render(<p>{html(chunks())}</p>), "<p><i>x</i></p>");
-  }
-});
-
-test("byte chunks are decoded, also a character split between chunks", async () => {
-  const bytes = new TextEncoder().encode("<b>😀</b>");
-  for (const render of renderers) {
-    const result = await render(html(streamOf(bytes.slice(0, 5), bytes.slice(5))));
-    assert.strictEqual(result, "<b>😀</b>");
-  }
-});
-
-test("a character cut off at the end renders as the replacement character", async () => {
-  const bytes = new TextEncoder().encode("😀");
-  for (const render of renderers) {
-    assert.strictEqual(await render(html(streamOf(bytes.slice(0, 2)))), "�");
-    assert.strictEqual(await render(html(streamOf(bytes.slice(0, 2), "<br>"))), "�<br>");
   }
 });
 
@@ -160,7 +144,8 @@ test("a string still renders sync", () => {
 test("null and undefined render nothing, e.g. the body of a response without one", async () => {
   const response = new Response(null, { status: 204 });
   for (const render of renderers) {
-    assert.strictEqual(await render(<div>{html(response.body)}</div>), "<div></div>");
+    const body = response.body?.pipeThrough(new TextDecoderStream());
+    assert.strictEqual(await render(<div>{html(body)}</div>), "<div></div>");
     assert.strictEqual(await render(<div>{html(undefined)}</div>), "<div></div>");
   }
   assert.strictEqual(jsxToString(html(null)), "");
@@ -171,7 +156,7 @@ test("promise chunks are awaited and render raw", async () => {
     const stream = new ReadableStream<any>({
       start(controller) {
         controller.enqueue(Promise.resolve("<b>"));
-        controller.enqueue(delay(1).then(() => new TextEncoder().encode("x")));
+        controller.enqueue(delay(1).then(() => "x"));
         controller.enqueue("</b>");
         // A promise of an element isn't markup, so it renders nothing.
         controller.enqueue(Promise.resolve(<i>no</i>));
@@ -182,10 +167,9 @@ test("promise chunks are awaited and render raw", async () => {
   }
 });
 
-test("a Node.js readable stream of Buffers renders raw", async () => {
+test("a Node.js readable stream of strings renders raw", async () => {
   for (const render of renderers) {
-    const bytes = Buffer.from("<b>😀</b>");
-    const stream = Readable.from([bytes.subarray(0, 5), bytes.subarray(5)]);
+    const stream = Readable.from(["<b>", "😀</b>"]);
     assert.strictEqual(await render(<div>{html(stream)}</div>), "<div><b>😀</b></div>");
   }
 });

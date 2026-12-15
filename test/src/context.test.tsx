@@ -116,43 +116,7 @@ test("custom jsxToString via context", async () => {
   );
 });
 
-test("override gets bytes as text and promises resolved", async () => {
-  const seen: string[] = [];
-  const ctx = {
-    jsxToString(element: any) {
-      if (element instanceof Uint8Array || isPromise(element)) {
-        seen.push(Object.prototype.toString.call(element));
-      }
-      return typeof element === "string" ? `[${element}]` : jsxToString.call(this, element);
-    },
-  };
-  const bytes = (text: string) => new TextEncoder().encode(text);
-  const Bytes = () => bytes("c");
-  // A source that yields promises as is, unlike an async generator, which awaits them.
-  const promises: AsyncIterable<JSX.Element> = {
-    [Symbol.asyncIterator]: () => {
-      const items = [Promise.resolve("e"), Promise.resolve(bytes("f"))];
-      return { next: async () => ({ done: !items.length, value: items.shift() }) };
-    },
-  };
-  assert.strictEqual(
-    await jsxToString.call(
-      ctx,
-      <p>
-        {bytes("a")}
-        {[bytes("b1"), bytes("b2")]}
-        <Bytes />
-        {Promise.resolve(bytes("d"))}
-        {promises}
-      </p>,
-    ),
-    // One text per byte item, like the chunks of a stream.
-    `<p>[a][b1][b2][c][d][e][f]</p>`,
-  );
-  assert.deepStrictEqual(seen, []);
-});
-
-test("override gets a promise after bytes in an iterator resolved, not in an array", async () => {
+test("override gets promise items of iterators and async iterables resolved", async () => {
   const seen: unknown[] = [];
   const ctx = {
     jsxToString(element: any) {
@@ -161,31 +125,13 @@ test("override gets a promise after bytes in an iterator resolved, not in an arr
     },
   };
   function* items() {
-    yield new TextEncoder().encode("a");
-    yield Promise.resolve("b");
-  }
-  assert.strictEqual(await jsxToString.call(ctx, <p>{items()}</p>), `<p>ab</p>`);
-  assert.ok(!seen.some(Array.isArray), "override got the promise wrapped in an array");
-  assert.ok(seen.includes("b"), "override didn't get the resolved promise");
-});
-
-test("override gets a promise after cut-off bytes resolved, not in an array", async () => {
-  const seen: unknown[] = [];
-  const ctx = {
-    jsxToString(element: any) {
-      seen.push(element);
-      return jsxToString.call(this, element);
-    },
-  };
-  // The first byte of "ü" without the second, so the decoder is left with "\uFFFD".
-  function* items() {
-    yield new Uint8Array([0x61, 0xc3]);
+    yield "a";
     yield Promise.resolve("b");
   }
   // A source that yields promises as is, unlike an async generator, which awaits them.
   const asyncItems: AsyncIterable<JSX.Element> = {
     [Symbol.asyncIterator]: () => {
-      const queue = [new Uint8Array([0x63, 0xc3]), Promise.resolve("d")];
+      const queue = ["c", Promise.resolve("d")];
       return { next: async () => ({ done: !queue.length, value: queue.shift() }) };
     },
   };
@@ -197,11 +143,10 @@ test("override gets a promise after cut-off bytes resolved, not in an array", as
         {asyncItems}
       </p>,
     ),
-    `<p>a\uFFFDbc\uFFFDd</p>`,
+    `<p>abcd</p>`,
   );
-  assert.ok(!seen.some(Array.isArray), "override got the promise wrapped in an array");
-  assert.ok(!seen.some(isPromise), "override got an unresolved promise");
-  assert.ok(seen.includes("\uFFFD") && seen.includes("b") && seen.includes("d"));
+  assert.ok(!seen.some((item) => isPromise(item) || Array.isArray(item)));
+  assert.ok(seen.includes("b") && seen.includes("d"), "override didn't get the resolved promises");
 });
 
 const isPromise = (value: unknown) => typeof (value as any)?.then === "function";

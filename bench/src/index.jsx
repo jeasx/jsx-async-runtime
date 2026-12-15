@@ -114,12 +114,9 @@ function AsyncIterableTable() {
   );
 }
 
-// The rows as UTF-8 byte chunks, one per row, rendered once up front, like the body of a
-// `fetch()` to a backend that sends rendered markup.
-const encoder = new TextEncoder();
-const rowChunks = rows.map((row) =>
-  encoder.encode(/** @type {string} */ (jsxToString(<Row row={row} />))),
-);
+// The rows as markup chunks, one per row, rendered once up front, like the decoded body of
+// a `fetch()` to a backend that sends rendered markup.
+const rowChunks = rows.map((row) => /** @type {string} */ (jsxToString(<Row row={row} />)));
 
 // A new stream per render, since a stream can be read only once.
 function createRowStream() {

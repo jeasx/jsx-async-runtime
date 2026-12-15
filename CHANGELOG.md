@@ -8,6 +8,12 @@
   - Void tags with children keep them, e.g. `<link>https://example.com/</link>` instead of `<link>`.
   - Other tags are always closed, also when empty. If you used `jsxXML: true`, an empty `<entry />` now renders as `<entry></entry>` instead of `<entry/>`, which means the same in XML.
   - No newline is written after the start tag of `<pre>`, `<textarea>` and `<listing>` anymore: their content is rendered as it is. An HTML parser drops a newline right after the start tag, so prefix content that starts with a newline with another one.
+- Bytes (a `Uint8Array` or `Buffer`) are no longer rendered as UTF-8 text. As a child, an attribute value or a chunk of an `html()` stream, they now fail the render with a `TypeError` that tells you how to decode them. Decode bytes yourself first:
+  - A `fetch()` body: `await response.text()`, or `response.body.pipeThrough(new TextDecoderStream())` to keep streaming, e.g. `html(response.body?.pipeThrough(new TextDecoderStream()))`.
+  - A file: `await readFile(path, "utf8")` or `fs.createReadStream(path, "utf8")`.
+  - A `Buffer`: `buffer.toString("utf8")`.
+
+  A `this.jsxToString` override now gets bytes as they are instead of decoded text.
 - A CommonJS interop copy of the module (e.g. from TypeScript's `esModuleInterop` compiling `import * as runtime`) is no longer recognized as such: `runtime.jsxToString(...)` then uses the copy as its context, shared by all renders. Call the imported functions directly instead, e.g. `import { jsxToString } from "jsx-async-runtime"`. A real namespace import still gets a new empty context per render.
 
 ## 3.2.1 - 2026-12-14

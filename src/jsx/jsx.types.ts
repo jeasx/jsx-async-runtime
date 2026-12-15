@@ -31,7 +31,7 @@ export type Html = {
   [NODE]: true;
   type: "html";
   /** The markup, or a trusted stream of it (see html()). */
-  html: string | AsyncIterable<string | Uint8Array>;
+  html: string | AsyncIterable<string>;
   tag?: never;
   props?: never;
 };

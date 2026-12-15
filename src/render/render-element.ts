@@ -5,17 +5,10 @@ import {
   cancelUnreadStreamsOnRejection,
 } from "../utils/cancel-unread-streams.js";
 import { createNameValidator } from "../utils/create-name-validator.js";
-import {
-  type ByteDecoding,
-  createByteDecoding,
-  decodeBytes,
-  decodeItem,
-  finishDecoding,
-} from "../utils/decode-bytes.js";
 import { getOwnChildren } from "../utils/get-own-children.js";
 import { handleRejection } from "../utils/handle-rejection.js";
 import { isAsyncIterable } from "../utils/is-async-iterable.js";
-import { isByteArray } from "../utils/is-byte-array.js";
+import { bytesError } from "../utils/bytes-error.js";
 import { isIterable } from "../utils/is-iterable.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
@@ -132,10 +125,10 @@ export function renderElement(
     return renderChildren.call(this, jsxElement, writer);
   }
 
-  // Bytes, e.g. a `Buffer` from `readFile()`, render as UTF-8 text, escaped like a string.
-  if (isByteArray(jsxElement)) {
-    writer.buffer += escapeHTML(decodeBytes(jsxElement));
-    return;
+  // Bytes (e.g. a `Buffer` or a chunk of a `fetch()` body) are iterable, but would render
+  // as a list of numbers, so fail instead.
+  if (jsxElement instanceof Uint8Array) {
+    throw bytesError();
   }
 
   // Other iterables, e.g. a `Set` or a generator returned by a component. Checked before
@@ -281,10 +274,6 @@ export function renderChildren(
         // Continues with this child, which renderChildrenAsync() awaits right away.
         return renderChildrenAsync.call(this, children, i - 1, undefined, writer);
       }
-      // `typeof` first, so text children skip the byte check.
-      if (typeof child === "object" && isByteArray(child)) {
-        break;
-      }
       // Send large sync markup early; continue async if the reader is behind.
       const pending = renderNested.call(this, child, writer) || flushIfFull(writer);
       if (isPromise(pending)) {
@@ -298,48 +287,11 @@ export function renderChildren(
     cancelUnreadStreams(children, error, i);
     throw error;
   }
-  // Stopped at bytes. They are rare, so they continue in a loop of their own,
-  // which keeps this one small and fast (about 2% in the benchmark).
-  if (i < children.length) {
-    return renderChildrenWithBytes.call(this, children, i, writer);
-  }
-}
-
-/**
- * Continues renderChildren() from the bytes at `index`, rendering each child with
- * renderSequenceItem(), so a character split between byte children is decoded correctly.
- */
-function renderChildrenWithBytes(
-  this: any,
-  children: JSX.Element[],
-  index: number,
-  writer: Writer,
-): void | Promise<void> {
-  const bytes = createByteDecoding();
-  try {
-    for (; index < children.length; index++) {
-      const child = children[index]!;
-      if (isPromise(child)) {
-        handleRejection(children, index + 1);
-        return renderChildrenAsync.call(this, children, index - 1, undefined, writer, bytes);
-      }
-      const pending = renderSequenceItem.call(this, child, bytes, writer) || flushIfFull(writer);
-      if (isPromise(pending)) {
-        handleRejection(children, index + 1);
-        return renderChildrenAsync.call(this, children, index, pending, writer, bytes);
-      }
-    }
-    return finishSequence.call(this, bytes, writer);
-  } catch (error) {
-    handleRejection(children, index + 1);
-    cancelUnreadStreams(children, error, index);
-    throw error;
-  }
 }
 
 /**
  * Continues rendering the children after the child at `index`, once `pendingChild`
- * (the rendering of that child, if any) is done. `bytes` continues the bytes before, if any.
+ * (the rendering of that child, if any) is done.
  */
 async function renderChildrenAsync(
   this: any,
@@ -347,7 +299,6 @@ async function renderChildrenAsync(
   index: number,
   pendingChild: void | Promise<void>,
   writer: Writer,
-  bytes = createByteDecoding(),
 ): Promise<void> {
   try {
     if (pendingChild) {
@@ -357,7 +308,7 @@ async function renderChildrenAsync(
       const child = children[index]!;
       const element = isPromise(child) ? await flushAndAwait(writer, child) : child;
       // Only wait when the child has to, so sync siblings don't cost extra microtasks.
-      const pending = renderSequenceItem.call(this, element, bytes, writer);
+      const pending = renderNested.call(this, element, writer);
       if (isPromise(pending)) {
         await pending;
       }
@@ -366,62 +317,10 @@ async function renderChildrenAsync(
         await flushed;
       }
     }
-    const pending = finishSequence.call(this, bytes, writer);
-    if (isPromise(pending)) {
-      await pending;
-    }
   } catch (error) {
     // From the failed child on, rendering won't get to the rest.
     cancelUnreadStreams(children, error, index);
     throw error;
-  }
-}
-
-/**
- * Renders an item of a sequence (children, an iterator or an async iterable) once its promise,
- * if any, has resolved. Bytes are decoded with `bytes`, continuing the bytes before them, so
- * a character split between two items is decoded correctly, even with a promise of bytes between
- * them. Any other item ends that text first: a character cut off at its end renders as "�"
- * on its own, so the item itself reaches a `this.jsxToString` override as is.
- */
-export function renderSequenceItem(
-  this: any,
-  item: JSX.Element,
-  bytes: ByteDecoding,
-  writer: Writer,
-): void | Promise<void> {
-  if (isByteArray(item)) {
-    return renderText.call(this, decodeItem(bytes, item), writer);
-  }
-  if (bytes.decoder) {
-    const pending = renderText.call(this, finishDecoding(bytes), writer);
-    if (isPromise(pending)) {
-      return pending.then(() => renderNested.call(this, item, writer));
-    }
-  }
-  return renderNested.call(this, item, writer);
-}
-
-/**
- * Ends a sequence: a character cut off at the end of its last bytes renders as "�".
- */
-export function finishSequence(
-  this: any,
-  bytes: ByteDecoding,
-  writer: Writer,
-): void | Promise<void> {
-  if (bytes.decoder) {
-    return renderText.call(this, finishDecoding(bytes), writer);
-  }
-}
-
-/**
- * Renders text decoded from bytes. Empty text (e.g. from bytes that end within a character)
- * renders nothing, so it is skipped and an override doesn't get it.
- */
-function renderText(this: any, text: string, writer: Writer): void | Promise<void> {
-  if (text !== "") {
-    return renderNested.call(this, text, writer);
   }
 }
 
@@ -459,12 +358,7 @@ export function renderNested(
   if (typeof $jsxToString !== "function" || $jsxToString === jsxToString) {
     return renderElement.call(this, jsxElement, writer);
   }
-  // The override gets bytes as text, like the byte items of arrays and iterables
-  // (see renderSequenceItem()), so it doesn't have to handle both.
-  const result = $jsxToString.call(
-    this,
-    isByteArray(jsxElement) ? decodeBytes(jsxElement) : jsxElement,
-  );
+  const result = $jsxToString.call(this, jsxElement);
   if (isPromise(result)) {
     return flushAndAwait(writer, result).then(($result) =>
       writeOverrideResult.call(this, $result, writer),

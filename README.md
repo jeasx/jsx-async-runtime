@@ -98,11 +98,11 @@ Promises passed as children or attribute values are awaited as well, e.g. `<div>
 
 Besides arrays, any other iterable can be used as children, e.g. a `Set`, a generator or `users.values().map((user) => <li>{user.name}</li>)`. Components may return them as well. Generators and other iterators are read when they are rendered and can be read only once, so render each one only once. They are read one item at a time, so `jsxToStream` sends a long generator as it goes instead of reading all of it first. If rendering fails or the stream reader cancels, a generator is stopped like a `for...of` loop does on `break`, so it runs its `finally` block.
 
-Bytes (a `Uint8Array` or `Buffer`) are rendered as UTF-8 text and escaped like any other string, so a file from `readFile()` or a `fetch()` body can be rendered directly, e.g. `<pre>{(await fetch(url)).body}</pre>`.
+Bytes (a `Uint8Array` or `Buffer`) can't be rendered and fail the render with a `TypeError`, as children, as attribute values and as chunks of a stream. Decode them first, e.g. `await readFile(path, "utf8")`, `await response.text()` or, for a stream, `response.body.pipeThrough(new TextDecoderStream())`.
 
 Objects with their own `toString` method, e.g. a `Date`, `URL`, `Error` or an instance of your own class, render their string form, escaped like any other string: `<p>{new URL("https://example.com")}</p>` renders `<p>https://example.com/</p>`. Plain objects (e.g. parsed JSON) and class instances without their own `toString` render nothing instead of `[object Object]`. Iterables render their items instead, even when they have their own `toString`, so convert them first if you want their string form: a `URLSearchParams` renders `a1b2`, while `{String(params)}` renders `a=1&amp;b=2`. In TypeScript, `createElement` and typed component children don't accept such objects, so convert them first, e.g. `createElement("p", null, String(url))`. Children of HTML and SVG tags in JSX aren't type-checked, since tags accept unknown attributes.
 
-Objects from another realm (e.g. created with `node:vm`, in an iframe or in a Jest test environment) aren't supported and may render differently, e.g. a plain object as `[object Object]` or bytes as a list of numbers. Convert them to strings or local objects first.
+Objects from another realm (e.g. created with `node:vm`, in an iframe or in a Jest test environment) aren't supported and may render differently, e.g. a plain object as `[object Object]`. Convert them to strings or local objects first.
 
 A component receives its children as written, like in React and as TypeScript types them: a single child as is (e.g. a string or an element), several children as an array, and no `children` prop without children. So a single function child works as a render prop:
 
@@ -129,7 +129,7 @@ async function* Users() {
 </ul>;
 ```
 
-If rendering fails or the stream reader cancels, the source is stopped like a `for await` loop does on `break`, so an async generator runs its `finally` block and can close the cursor. As in JavaScript generally, an async generator that is waiting inside an `await` (e.g. for a slow query) can't be interrupted: it stops and runs its `finally` block only once that `await` settles. Give calls that may never settle a timeout, e.g. `fetch(url, { signal: AbortSignal.timeout(5000) })`. A `ReadableStream` is cancelled right away, even while it waits for its next chunk. A `ReadableStream` child that rendering never got to (e.g. a `fetch()` body after an earlier component threw) is cancelled, so it doesn't keep the connection open. A Node.js stream child (e.g. from `fs.createReadStream()`) is destroyed the same way, so it doesn't keep the file open. Streams passed as other props are left to the component. An async iterable can be read only once, so render each one only once.
+If rendering fails or the stream reader cancels, the source is stopped like a `for await` loop does on `break`, so an async generator runs its `finally` block and can close the cursor. As in JavaScript generally, an async generator that is waiting inside an `await` (e.g. for a slow query) can't be interrupted: it stops and runs its `finally` block only once that `await` settles. Give calls that may never settle a timeout, e.g. `fetch(url, { signal: AbortSignal.timeout(5000) })`. A `ReadableStream` is cancelled right away, even while it waits for its next chunk. A `ReadableStream` child that rendering never got to (e.g. a `fetch()` body after an earlier component threw) is cancelled, so it doesn't keep the connection open. A Node.js stream child (e.g. from `fs.createReadStream(path, "utf8")`) is destroyed the same way, so it doesn't keep the file open. Streams passed as other props are left to the component. An async iterable can be read only once, so render each one only once.
 
 Async components run one after another: a component is only called once everything before it has finished rendering. Two sibling components that each wait one second take two seconds in total. To load data in parallel, start the work first and pass the promises down, either as children or as props:
 
@@ -211,11 +211,11 @@ import { escapeEntities, html } from "jsx-async-runtime";
 ```jsx
 async function RemoteFragment({ url }) {
   const response = await fetch(url);
-  return html(response.body);
+  return html(response.body?.pipeThrough(new TextDecoderStream()));
 }
 ```
 
-The stream can be a `ReadableStream` or any other async iterable of strings or bytes. Bytes are decoded as UTF-8, also when a character is split between two chunks. Promise chunks are awaited first, and anything that isn't a string or bytes renders nothing. A `null` body (e.g. of a 204 response) renders nothing, too. The stream is stopped like any other stream child when rendering fails or the reader cancels, and it can be read only once, so render it only once. Never wrap a stream with untrusted content this way: all of it is rendered as markup.
+The stream can be a `ReadableStream` or any other async iterable of strings. A `fetch()` body is a stream of bytes, so decode it with a `TextDecoderStream` as above: byte chunks fail the render. Promise chunks are awaited first, and anything else that isn't a string renders nothing. `null` and `undefined` (e.g. the body of a 204 response) render nothing, too. The stream is stopped like any other stream child when rendering fails or the reader cancels, and it can be read only once, so render it only once. Never wrap a stream with untrusted content this way: all of it is rendered as markup.
 
 Escaping can't be turned off for the whole page, so a `<p>{comment}</p>` can't render unescaped by accident.
 
@@ -251,7 +251,7 @@ Attributes use their HTML names (`class`, `for`, `onclick`), not the React names
 | element or `html()`, e.g. `title={<b />}`       | nothing                                                       |
 | promise, e.g. `title={loadTitle()}`             | awaited, then rendered like its value                         |
 | plain object or array                           | JSON, e.g. `data-config="{&quot;a&quot;:1}"`                  |
-| bytes, e.g. a `Buffer`                          | UTF-8 text (escaped), like bytes as children                  |
+| bytes, e.g. a `Buffer`                          | fails the render with a `TypeError`, like bytes as children   |
 | `Map`, `Set` or other object without `toString` | nothing                                                       |
 | anything else (`URL`, `Date`, numbers)          | its string form, e.g. `href={new URL("https://example.com")}` |
 
@@ -326,7 +326,7 @@ Things to keep in mind:
 
 ## Customizing rendering
 
-Set `this.jsxToString` to intercept the rendering of every nested element. The override receives everything that is about to be rendered: elements (`{ tag, props }`), but also children as written, like strings, numbers, (nested) arrays, `null` or `false`. A promise is awaited before it reaches the override, and bytes arrive as decoded text, so an override doesn't have to handle either. Arrays are passed as written, so their items can still be promises or bytes: pass an array on to `jsxToString.call(this, array)`, which calls the override again for each item, resolved. Check for elements with `isJsxNode` before reading `tag` or `props`; in TypeScript, it also narrows the type, so `jsxElement.tag` type-checks. It returns a string of markup, which is rendered as is, or a promise of one. Anything else it returns is rendered like a child: an element (e.g. a replacement) as markup, a number as text, and `null`, `undefined` and `false` as nothing. Raw markup from `html()` arrives as one element with the markup in `jsxElement.html`, which is a string, or a stream for `html(stream)`. Return `jsxElement.html` as markup only when it is a string: a returned stream renders like a child, so its markup would be escaped. Pass a stream on to `jsxToString.call(this, jsxElement)` instead, which calls the override again for each chunk, as `html()` markup with a string. Call the original `jsxToString` to fall back to the default rendering:
+Set `this.jsxToString` to intercept the rendering of every nested element. The override receives everything that is about to be rendered: elements (`{ tag, props }`), but also children as written, like strings, numbers, (nested) arrays, `null` or `false`. A promise is awaited before it reaches the override, so an override doesn't have to handle one. Arrays are passed as written, so their items can still be promises: pass an array on to `jsxToString.call(this, array)`, which calls the override again for each item, resolved. Check for elements with `isJsxNode` before reading `tag` or `props`; in TypeScript, it also narrows the type, so `jsxElement.tag` type-checks. It returns a string of markup, which is rendered as is, or a promise of one. Anything else it returns is rendered like a child: an element (e.g. a replacement) as markup, a number as text, and `null`, `undefined` and `false` as nothing. Raw markup from `html()` arrives as one element with the markup in `jsxElement.html`, which is a string, or a stream for `html(stream)`. Return `jsxElement.html` as markup only when it is a string: a returned stream renders like a child, so its markup would be escaped. Pass a stream on to `jsxToString.call(this, jsxElement)` instead, which calls the override again for each chunk, as `html()` markup with a string. Call the original `jsxToString` to fall back to the default rendering:
 
 ```jsx
 import { isJsxNode, jsxToString } from "jsx-async-runtime";

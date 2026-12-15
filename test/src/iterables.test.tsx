@@ -88,16 +88,6 @@ test("component returning a generator", () => {
   );
 });
 
-test("generator yielding bytes then a promise and text", () => {
-  function* items() {
-    yield Buffer.from([0x61, 0xc3]);
-    yield Buffer.from([0xbc]);
-    yield Promise.resolve(<b>b</b>);
-    yield "c";
-  }
-  return equal(() => <p>{items()}</p>, `<p>aü<b>b</b>c</p>`);
-});
-
 test("generator is stopped when an item fails", async () => {
   let stopped = 0;
   let read = 0;

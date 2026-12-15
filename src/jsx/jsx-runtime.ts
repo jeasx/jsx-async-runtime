@@ -61,13 +61,14 @@ export function jsx(tag: JSX.ElementType, props?: ElementProps, _key?: unknown):
  * Marks a string as raw markup, which is rendered without escaping,
  * e.g. `{html("<!DOCTYPE html>")}`. Never pass untrusted input.
  *
- * Also accepts an async iterable of markup, e.g. a `ReadableStream` like a `fetch()` body,
- * whose chunks (strings, or bytes as UTF-8) are rendered without escaping as they arrive.
+ * Also accepts an async iterable of markup strings, e.g. a `fetch()` body decoded with
+ * `body.pipeThrough(new TextDecoderStream())`, whose chunks are rendered without escaping
+ * as they arrive.
  * Like any async iterable, it can be read only once, so render it only once.
  * `null` and `undefined` (e.g. the `body` of a response without one) render nothing.
  */
 export function html(
-  markup: string | AsyncIterable<string | Uint8Array> | null | undefined,
+  markup: string | AsyncIterable<string> | null | undefined,
 ): JSX.Element {
   // The cast pairs the runtime marker with the type-only marker in jsx.types.ts.
   // An own `type` tells raw markup from elements, so an `html` key inherited

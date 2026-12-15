@@ -1,20 +1,14 @@
 import { html } from "../jsx/jsx-runtime.js";
 import { cancelUnreadStreams } from "../utils/cancel-unread-streams.js";
-import { type ByteDecoding, decodeItem, finishDecoding } from "../utils/decode-bytes.js";
+import { bytesError } from "../utils/bytes-error.js";
 import { handleRejection } from "../utils/handle-rejection.js";
-import { isByteArray } from "../utils/is-byte-array.js";
 import { isPromise } from "../utils/is-promise.js";
 import { flushAndAwait, flushIfFull, throwIfCancelled, type Writer } from "../utils/writer.js";
 // Circular import: render-element.ts renders iterables with this module. Safe, since
 // neither module calls the other while loading, only while rendering.
-import {
-  finishSequence,
-  renderChildren,
-  renderNested,
-  renderSequenceItem,
-} from "./render-element.js";
+import { renderChildren, renderNested } from "./render-element.js";
 
-// Iterators of the built-in collections (arrays, typed arrays, `Map` and `Set`), whose items
+// Iterators of the built-in collections (arrays, `Map` and `Set`), whose items
 // already exist, so reading them up front costs no extra work and lets early promise rejections
 // in them be handled like in an array.
 const EAGER_ITERATORS = new Set(["Array Iterator", "Map Iterator", "Set Iterator"]);
@@ -49,7 +43,7 @@ function yieldToEventLoop(): Promise<void> {
 }
 
 /** The progress of reading a lazy iterator or an async iterable. */
-type IteratorState = ByteDecoding & {
+type IteratorState = {
   /** Set once the iterator is used up. */
   done: boolean;
   /** Set when the source itself failed, so it isn't asked to stop. */
@@ -65,38 +59,29 @@ function createIteratorState(raw = false): IteratorState {
     done: false,
     sourceFailed: false,
     item: undefined,
-    decoder: undefined,
     raw,
   };
 }
 
 /**
- * Renders a chunk of a raw markup stream from html(): strings as is, bytes decoded as UTF-8
- * (a character split between two chunks is decoded correctly). Each chunk reaches a
- * `this.jsxToString` override as `html()` markup. Other chunks aren't markup and render nothing.
+ * Renders a chunk of a raw markup stream from html() as is. Each chunk reaches a
+ * `this.jsxToString` override as `html()` markup. Bytes fail the render, like bytes children,
+ * and other chunks aren't markup and render nothing.
  */
-function renderRawChunk(
-  this: any,
-  chunk: unknown,
-  state: IteratorState,
-  writer: Writer,
-): void | Promise<void> {
-  let markup: string;
-  if (isByteArray(chunk)) {
-    markup = decodeItem(state, chunk);
-  } else {
-    // A cut-off character before a string chunk renders as "�", like in other sequences.
-    markup = finishDecoding(state) + (typeof chunk === "string" ? chunk : "");
-  }
-  if (markup !== "") {
-    return renderNested.call(this, html(markup), writer);
+function renderRawChunk(this: any, chunk: unknown, writer: Writer): void | Promise<void> {
+  if (typeof chunk === "string") {
+    if (chunk !== "") {
+      return renderNested.call(this, html(chunk), writer);
+    }
+  } else if (chunk instanceof Uint8Array) {
+    throw bytesError();
   }
 }
 
 /**
  * Renders the next result of the iterator, or ends it once it is used up (`state.done`).
  * A promise item is awaited first, like a promise child, so it reaches a `this.jsxToString`
- * override resolved, and bytes it resolves to continue the bytes before it.
+ * override resolved.
  */
 function renderResult(
   this: any,
@@ -104,27 +89,25 @@ function renderResult(
   state: IteratorState,
   writer: Writer,
 ): void | Promise<void> {
-  const renderItem = state.raw ? renderRawChunk : renderSequenceItem;
   if (result.done) {
     state.done = true;
     state.item = undefined;
-    return state.raw
-      ? renderRawChunk.call(this, undefined, state, writer)
-      : finishSequence.call(this, state, writer);
+    return;
   }
+  const renderItem = state.raw ? renderRawChunk : renderNested;
   const item = result.value;
   state.item = item;
   if (isPromise(item)) {
     return flushAndAwait(writer, item).then((value) => {
       state.item = value;
-      return renderItem.call(this, value, state, writer);
+      return renderItem.call(this, value, writer);
     });
   }
-  return renderItem.call(this, item, state, writer);
+  return renderItem.call(this, item, writer);
 }
 
 /**
- * Renders an iterable other than an array or bytes, e.g. a `Set` or a generator.
+ * Renders an iterable other than an array, e.g. a `Set` or a generator.
  * Built-in collections (e.g. a `Set` or `map.values()`) already hold their items, which may
  * include promises that reject early, so they are rendered like an array. Everything else
  * (e.g. a generator, `iterator.map()` or an object with a `*[Symbol.iterator]()` method)
@@ -249,8 +232,6 @@ function stopIterator(
   state: IteratorState,
   error: unknown,
 ): void {
-  // Also when the "�" of cut-off bytes before it failed (e.g. in an override), since the item
-  // (e.g. a `fetch()` body) is never rendered then either.
   cancelUnreadStreams(state.item, error);
   if (!state.sourceFailed) {
     try {
