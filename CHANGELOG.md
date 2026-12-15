@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. The runtime (without its JSX types) has less than half the code of 3.2.1. Removed are:
+Removes rarely used features to make the runtime smaller and simpler, and renders HTML and XML the same way. Without its JSX types, the runtime shrinks from about 1,400 to 600 lines of code (not counting comments) and from 27 to 16 source files. Removed are:
 
 - streams of markup in `html()` and rendering bytes as text,
 - awaiting promises as attribute values,
@@ -65,6 +65,10 @@ These cover cases that were documented as unsupported or that only affect unusua
 - **Endless iterables that never wait:** a stream render no longer waits for the event loop every 1,024 items of an iterable. An endless iterable that never waits for I/O or a timer (e.g. an async generator without a real `await`) can't be cancelled anymore and keeps the process busy, as it already did with `jsxToString`. Endless sources that wait between items (e.g. a live feed or a polling loop) still stop when the reader cancels, once their next item arrives.
 - **Namespace imports:** with `import * as runtime`, `runtime.jsxToString(...)` and `runtime.jsxToStream(...)` now use the module namespace as their context, instead of a new empty context. Components can read from `this`, but a component that writes to it (e.g. `this.user = "ada"`) fails the render with a `TypeError`, since a namespace can't be extended. Import the functions by name instead, e.g. `import { jsxToString } from "jsx-async-runtime"`, or pass a context with `runtime.jsxToString.call({}, <App />)`.
 - **CommonJS interop copies of the module:** when TypeScript's `esModuleInterop`, Babel or esbuild compile `import * as runtime` to a plain object, `runtime.jsxToString(...)` now uses that object as its context, shared by all renders, instead of a new empty context. Import the functions by name instead, e.g. `import { jsxToString } from "jsx-async-runtime"`.
+
+### Internal
+
+- Code that only served the removed features is gone, and internal helpers with a single caller are merged into it. This doesn't change behavior or rendering speed.
 
 ## 3.2.1 - 2026-12-14
 
