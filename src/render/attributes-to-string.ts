@@ -48,10 +48,7 @@ function attributeToString(key: string, value: unknown): string {
   if (isPromise(value)) {
     // The promise is never awaited. Its rejection was handled when the element was created,
     // so it can't crash Node.
-    throw new TypeError(
-      "A promise can't be rendered as an attribute value. Await it in the component first, " +
-        "e.g. `const src = await loadSrc();` and then `<img src={src} />`.",
-    );
+    throw new TypeError(`Attribute "${key}" is a promise. Await it in the component first.`);
   }
   if (typeof value === "object") {
     const prototype = Object.getPrototypeOf(value);

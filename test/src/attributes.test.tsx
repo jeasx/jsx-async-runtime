@@ -123,9 +123,7 @@ test("own __proto__ attribute is rendered", () => {
   return equal(<div {...props} />, `<div __proto__="x" id="a"></div>`);
 });
 
-const PROMISE_ERROR =
-  "A promise can't be rendered as an attribute value. Await it in the component first, " +
-  "e.g. `const src = await loadSrc();` and then `<img src={src} />`.";
+const PROMISE_ERROR = `Attribute "src" is a promise. Await it in the component first.`;
 
 // Built with createElement, since the attribute types don't allow promises.
 test("promise attribute rejects", () =>

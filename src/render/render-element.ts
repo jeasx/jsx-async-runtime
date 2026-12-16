@@ -87,8 +87,8 @@ export function renderElement(
 
     // Any other tag is a mistake, e.g. `undefined` from a missing import, so fail like React does.
     throw new TypeError(
-      `Invalid element type: expected a tag name or a component, got ${jsxElement.tag === null ? "null" : typeof jsxElement.tag}. ` +
-        "Check for a missing import or a wrong default export.",
+      `Invalid element type: got ${jsxElement.tag === null ? "null" : typeof jsxElement.tag}. ` +
+        "Check for a missing import or default export.",
     );
   }
 
@@ -107,9 +107,8 @@ export function renderElement(
   // common there (e.g. a `fetch()` body or a Node.js stream without an encoding).
   if (jsxElement instanceof Uint8Array) {
     throw new TypeError(
-      "Bytes (e.g. a Uint8Array or Buffer) can't be rendered. Decode them to a string first, " +
-        'e.g. with `await response.text()`, `buffer.toString("utf8")` or ' +
-        "`stream.pipeThrough(new TextDecoderStream())`.",
+      "Bytes (a Uint8Array or Buffer) can't be rendered. " +
+        "Decode them first, e.g. with `response.text()` or `new TextDecoderStream()`.",
     );
   }
 

@@ -57,8 +57,7 @@ test("promise attribute that rejects while an earlier sibling is pending doesn't
         <span title={Promise.reject(new Error("early")) as any}>b</span>
       </p>
     ),
-    "A promise can't be rendered as an attribute value. Await it in the component first, " +
-      "e.g. `const src = await loadSrc();` and then `<img src={src} />`.",
+    `Attribute "title" is a promise. Await it in the component first.`,
   ));
 
 test("promise prop rejects while an earlier sibling is pending", () => {
