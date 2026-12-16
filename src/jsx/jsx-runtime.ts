@@ -2,9 +2,6 @@ import { handleRejection } from "../utils/handle-rejection.js";
 import { JSX_ASYNC_RUNTIME } from "./is-jsx-node.js";
 import type { ElementChild, ElementProps } from "./jsx.types.js";
 
-// Module-local for V8's fast path, see attributes-to-string.ts.
-const hasOwnProperty = Object.prototype.hasOwnProperty;
-
 // `props` may be `null`, like in React, e.g. `createElement(Fragment, null, a, b)`.
 export function createElement(
   tag: JSX.ElementType,
@@ -43,7 +40,7 @@ export function jsx(tag: JSX.ElementType, props?: ElementProps, _key?: unknown):
   // Own props only, so values inherited from a polluted `Object.prototype` aren't walked
   // for every element.
   for (const key in props) {
-    if (hasOwnProperty.call(props, key)) {
+    if (Object.prototype.hasOwnProperty.call(props, key)) {
       handleRejection(props[key]);
     }
   }

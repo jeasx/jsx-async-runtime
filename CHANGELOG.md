@@ -2,7 +2,7 @@
 
 ## 4.0.0 - UNRELEASED
 
-Removes rarely used features to make the runtime smaller (without its JSX types, about 600 instead of 1,400 lines of code and 15 instead of 27 source files), and renders HTML and XML the same way. Most apps only need to update snapshot tests for the new markup (`hidden=""`, `<br/>`). The other breaking changes matter only if you pass streams to `html()`, render bytes or Node.js streams, pass promises as attribute values, render long or endless sync generators or stream very large pages to slow clients.
+Removes rarely used features to make the runtime smaller (without its JSX types, about 600 instead of 1,400 lines of code and 15 instead of 27 source files), and renders HTML and XML the same way. Rendering is about 15% faster when the runtime is bundled with esbuild. Most apps only need to update snapshot tests for the new markup (`hidden=""`, `<br/>`). The other breaking changes matter only if you pass streams to `html()`, render bytes or Node.js streams, pass promises as attribute values, render long or endless sync generators or stream very large pages to slow clients.
 
 ### Breaking changes
 

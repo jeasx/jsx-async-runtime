@@ -1,9 +1,5 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
 
-// Skips keys inherited from a polluted `Object.prototype`. Module-local for V8's fast path,
-// see attributes-to-string.ts.
-const hasOwnProperty = Object.prototype.hasOwnProperty;
-
 // How many levels of nested arrays are walked, e.g. children like `[<Header />, ids.map(load)]`
 // or a component that returns `[<Slow />, [[promise]]]`. Bounds the walk, so an array that
 // contains itself ends without a `seen` set.
@@ -55,7 +51,7 @@ function handleArray(array: unknown[], start: number, depth: number): void {
 /** Handles the promises that are own values of a plain object. */
 function handleObject(record: Record<string, unknown>): void {
   for (const key in record) {
-    if (hasOwnProperty.call(record, key)) {
+    if (Object.prototype.hasOwnProperty.call(record, key)) {
       const item = record[key];
       if (item instanceof Promise) {
         ignoreRejection(item);

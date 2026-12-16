@@ -10,9 +10,6 @@ import { escapeHTML } from "./escape-entities.js";
 // Circular import: only used while rendering, never while loading.
 import { jsxToString } from "./jsx-to-string.js";
 
-// Module-local for V8's fast path, see attributes-to-string.ts.
-const hasOwnProperty = Object.prototype.hasOwnProperty;
-
 // Void tags in HTML: without children they are self-closed (e.g. `<br/>`), which is valid
 // in HTML and XML. Other tags without children get a closing tag, since the HTML parser
 // reads `<div/>` as a start tag. Only lowercase names count, as written in JSX
@@ -183,8 +180,9 @@ function renderTagElement(
  * in every element without children.
  */
 function getChildren(props: ElementProps): JSX.Element[] {
-  const children = (hasOwnProperty.call(props, "children") ? props.children : undefined) as
-    JSX.Children | undefined;
+  const children = (
+    Object.prototype.hasOwnProperty.call(props, "children") ? props.children : undefined
+  ) as JSX.Children | undefined;
   return children == null ? [] : Array.isArray(children) ? children : [children as JSX.Element];
 }
 

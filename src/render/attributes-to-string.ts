@@ -4,19 +4,18 @@ import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
 import { escapeHTML } from "./escape-entities.js";
 
-// Skips keys inherited from a polluted `Object.prototype` (e.g. by a naive deep merge
-// of a request body elsewhere in the app), so they can't add attributes like `onmouseover`.
-// A module-local `hasOwnProperty.call()` keeps V8's fast path for `for...in` loops,
-// which `Object.hasOwn()` or an imported helper lose (about 7% slower in the benchmark).
-const hasOwnProperty = Object.prototype.hasOwnProperty;
-
 /**
  * Renders the attributes of a tag. A promise value fails the render with a `TypeError`.
  */
 export function attributesToString(props: Record<string, unknown>): string {
   let result = "";
   for (const key in props) {
-    if (!hasOwnProperty.call(props, key) || !isAttribute(key)) {
+    // Skips keys inherited from a polluted `Object.prototype` (e.g. by a naive deep merge
+    // of a request body elsewhere in the app), so they can't add attributes like `onmouseover`.
+    // `Object.prototype.hasOwnProperty.call()` keeps V8's fast path for `for...in` loops (also
+    // in the other modules). `Object.hasOwn()` loses it, and so does a module-level constant
+    // once a bundler like esbuild turns it into a `var` (about 13% slower in the benchmark).
+    if (!Object.prototype.hasOwnProperty.call(props, key) || !isAttribute(key)) {
       continue;
     }
     const str = attributeToString(key, props[key]);
