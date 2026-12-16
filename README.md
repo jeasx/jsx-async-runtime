@@ -157,7 +157,7 @@ async function UserCard({ user }) {
 }
 ```
 
-Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. This covers a promise passed as a child or prop, promises in an array (e.g. `users={[loadUser(1), loadUser(2)]}` or `{ids.map(loadItem)}`, also in nested arrays), and promises that are values of an object prop (e.g. `data={{ user: loadUser(), posts: loadPosts() }}`). Promises nested deeper aren't looked for, so passing large data stays cheap: not in nested objects (e.g. `data={{ profile: { user } }}`), objects inside arrays (e.g. `users={[{ avatar }]}`), arrays inside objects, `Set`s, `Map`s or iterators. Pass such promises as their own prop or in an array instead: if one of them rejects before rendering gets to it, Node crashes with an unhandled rejection.
+Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. This covers a promise passed as a child or prop, promises in an array (e.g. `users={[loadUser(1), loadUser(2)]}` or `{ids.map(loadItem)}`, also in arrays nested up to 3 levels deep, e.g. `[a, [b, [p]]]`), and promises that are values of an object prop (e.g. `data={{ user: loadUser(), posts: loadPosts() }}`). Promises nested deeper aren't looked for, so passing large data stays cheap: not in nested objects (e.g. `data={{ profile: { user } }}`), objects inside arrays (e.g. `users={[{ avatar }]}`), arrays nested deeper, arrays inside objects, `Set`s, `Map`s or iterators. Pass such promises as their own prop or in an array instead: if one of them rejects before rendering gets to it, Node crashes with an unhandled rejection.
 
 `jsxToString` returns a plain `string` as long as rendering never had to wait, and a `Promise<string>` as soon as it waits for anything: an async component, a promise child or an async iterable. Using `await` works in both cases.
 
@@ -309,7 +309,7 @@ Things to keep in mind:
 
 - Once a chunk is sent, it can't be changed. If a component throws, the stream ends with an error after the chunks already sent, so the response can't switch to an error page anymore.
 - Patterns that change the markup after rendering (like the head unification in the [example project](https://github.com/jeasx/jsx-async-runtime/tree/main/example)) don't work with streaming.
-- A `this.jsxToString` override is still honored, but returns a string, so everything it renders is sent at once when it returns instead of streaming while it renders. When the client disconnects, rendering stops at the next component, but a `jsxToString` call running inside the override isn't stopped and runs to the end in the background.
+- A `this.jsxToString` override is still honored, but returns a string, so everything it renders is sent at once when it returns instead of streaming while it renders. When the client disconnects, rendering stops at the next component or override call, but a `jsxToString` call running inside the override isn't stopped and runs to the end in the background.
 
 ## Customizing rendering
 
