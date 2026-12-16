@@ -271,7 +271,7 @@ function Greeting() {
 }
 ```
 
-Components using `this` must be regular `function`s, not arrow functions. Create a new context object for each render (e.g. per request), so data doesn't leak between them. Without `.call()`, e.g. `jsxToString(<App />)`, each render gets a new empty context.
+Components using `this` must be regular `function`s, not arrow functions. Create a new context object for each render (e.g. per request), so data doesn't leak between them. Without `.call()`, e.g. `jsxToString(<App />)`, each render gets a new empty context. With `import * as runtime`, `runtime.jsxToString(<App />)` uses the module namespace as its context, which components can't write to, so import the functions by name or pass a context with `.call({}, …)`.
 
 ## Streaming
 
