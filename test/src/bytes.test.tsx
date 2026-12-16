@@ -5,7 +5,8 @@ import { delay } from "./helpers/delay.js";
 import { equal } from "./helpers/equal.js";
 import { renderers, type Renderable } from "./helpers/renderers.js";
 
-// Bytes aren't rendered: they would render as a list of numbers, so the render fails instead.
+// Bytes as children aren't rendered: they would render as a list of numbers, so the render fails
+// instead. Attribute values aren't checked, since bytes are rare there.
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -60,8 +61,10 @@ test("bytes in an array, a generator and an async iterable fail the render", asy
   await rejectsWithBytesError(() => <p>{streamOf("a", bytes("b"))}</p>);
 });
 
-test("bytes as attribute value fail the render", () =>
-  rejectsWithBytesError(() => <div title={bytes("a") as any} />));
+test("bytes as attribute value render their string form", async () => {
+  await equal(<div title={bytes("ab") as any} />, `<div title="97,98"></div>`);
+  await equal(<div title={Buffer.from("<ü>") as any} />, `<div title="&lt;ü&gt;"></div>`);
+});
 
 test("other typed arrays render like arrays of numbers", () =>
   equal(<p>{new Uint16Array([1, 2])}</p>, `<p>12</p>`));

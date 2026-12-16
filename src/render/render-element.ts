@@ -2,7 +2,6 @@ import { isJsxNode } from "../jsx/is-jsx-node.js";
 import type { ElementProps } from "../jsx/jsx.types.js";
 import { createNameValidator } from "../utils/create-name-validator.js";
 import { handleRejection } from "../utils/handle-rejection.js";
-import { bytesError } from "../utils/bytes-error.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
 import { flushAndAwait, throwIfCancelled, type Writer } from "../utils/writer.js";
@@ -107,9 +106,14 @@ export function renderElement(
   }
 
   // Bytes (e.g. a `Buffer` or a chunk of a `fetch()` body) are iterable, but would render
-  // as a list of numbers, so fail instead.
+  // as a list of numbers, so fail instead. Only children are checked, since bytes are
+  // common there (e.g. a `fetch()` body or a Node.js stream without an encoding).
   if (jsxElement instanceof Uint8Array) {
-    throw bytesError();
+    throw new TypeError(
+      "Bytes (e.g. a Uint8Array or Buffer) can't be rendered. Decode them to a string first, " +
+        'e.g. with `await response.text()`, `buffer.toString("utf8")` or ' +
+        "`stream.pipeThrough(new TextDecoderStream())`.",
+    );
   }
 
   // Other iterables, e.g. a `Set`, a generator returned by a component or an iterator helper

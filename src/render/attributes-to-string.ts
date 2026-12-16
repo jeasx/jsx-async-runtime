@@ -1,6 +1,5 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
 import { createNameValidator } from "../utils/create-name-validator.js";
-import { bytesError } from "../utils/bytes-error.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
 import { escapeHTML } from "./escape-entities.js";
@@ -64,13 +63,10 @@ function attributeToString(key: string, value: unknown): string {
       // instead of `key="undefined"`.
       return json === undefined ? "" : `${key}="${escapeHTML(json)}"`;
     }
-    // Bytes would render as a list of numbers (or decoded, for a `Buffer`), so fail
-    // like bytes children do.
-    if (value instanceof Uint8Array) {
-      throw bytesError();
-    }
   }
   // Like children, only objects with their own string form (e.g. `Date`, `URL`) render it.
+  // Bytes aren't checked, as they are rare here: a `Buffer` renders its UTF-8 text
+  // and a `Uint8Array` its numbers, e.g. `104,105`.
   // Others (e.g. a `Map`, a `Set` or a class instance without `toString`) render nothing
   // instead of `[object Map]`.
   const text = toText(value);

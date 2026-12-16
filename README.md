@@ -114,7 +114,7 @@ async function* Users() {
 
 If rendering fails or the stream reader cancels, the source is stopped like a `for await` loop does on `break`: an async generator runs its `finally` block and can close the cursor, and a `ReadableStream` is cancelled. A cancel takes effect once the promise or item that rendering waits for arrives, so give calls that may never settle a timeout, e.g. `fetch(url, { signal: AbortSignal.timeout(5000) })`. A stream child that rendering never got to (e.g. a `fetch()` body after an earlier component threw) is left as it is and keeps its connection until it is garbage-collected, so start such requests inside the component that renders them where you can. Pass a Node.js stream (e.g. from `fs.createReadStream(path, "utf8")`) as `Readable.toWeb(stream)`: a Node.js stream that fails (e.g. a missing file) before anything listens for its errors crashes Node. An async iterable can be read only once, so render each one only once.
 
-Bytes (a `Uint8Array` or `Buffer`) can't be rendered and fail the render with a `TypeError`, as children, as attribute values and as items of a stream child. Decode them first, e.g. `await readFile(path, "utf8")`, `await response.text()` or, for a stream, `response.body.pipeThrough(new TextDecoderStream())`.
+Bytes (a `Uint8Array` or `Buffer`) can't be rendered as children or as items of a stream child and fail the render with a `TypeError`. Decode them first, e.g. `await readFile(path, "utf8")`, `await response.text()` or, for a stream, `response.body.pipeThrough(new TextDecoderStream())`.
 
 Objects with their own `toString` method, e.g. a `Date`, `URL`, `Error` or an instance of your own class, render their string form, escaped like any other string: `<p>{new URL("https://example.com")}</p>` renders `<p>https://example.com/</p>`. Plain objects (e.g. parsed JSON) and class instances without their own `toString` render nothing instead of `[object Object]`. Iterables render their items instead, even when they have their own `toString`, so convert them first if you want their string form: a `URLSearchParams` renders `a1b2`, while `{String(params)}` renders `a=1&amp;b=2`. In TypeScript, `createElement` and typed component children don't accept such objects, so convert them first, e.g. `createElement("p", null, String(url))`. Children of HTML and SVG tags in JSX aren't type-checked, since tags accept unknown attributes.
 
@@ -242,9 +242,8 @@ Attributes use their HTML names (`class`, `for`, `onclick`), not the React names
 | element or `html()`, e.g. `title={<b />}`       | nothing                                                       |
 | promise, e.g. `title={loadTitle()}`             | fails the render with a `TypeError`, await it first           |
 | plain object or array                           | JSON, e.g. `data-config="{&quot;a&quot;:1}"`                  |
-| bytes, e.g. a `Buffer`                          | fails the render with a `TypeError`, like bytes as children   |
 | `Map`, `Set` or other object without `toString` | nothing                                                       |
-| anything else (`URL`, `Date`, numbers)          | its string form, e.g. `href={new URL("https://example.com")}` |
+| anything else (`URL`, `Date`, numbers, bytes)   | its string form, e.g. `href={new URL("https://example.com")}` |
 
 The table shows how values render at runtime. TypeScript is stricter: known attributes accept only their HTML value types, e.g. `href` and `title` accept strings, so convert other values first, e.g. `href={String(url)}`. Unknown attributes like `data-*` accept any value.
 
