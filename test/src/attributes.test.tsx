@@ -4,6 +4,7 @@ import test from "node:test";
 import { delay } from "./helpers/delay.js";
 import { equal } from "./helpers/equal.js";
 import { rejects } from "./helpers/rejects.js";
+import { renderers } from "./helpers/renderers.js";
 
 test("boolean attributes", () =>
   equal(
@@ -103,6 +104,18 @@ test("invalid attribute names are skipped", () => {
   return equal(<img {...props} />, `<img id="ok"/>`);
 });
 
+test("names render and are checked after the name cache is full", async () => {
+  // Valid names are cached, at most 1,024 names of up to 128 characters each.
+  const many = Object.fromEntries(Array.from({ length: 1100 }, (_, i) => [`data-n${i}`, i]));
+  const attributes = Object.keys(many)
+    .map((name, i) => `${name}="${i}"`)
+    .join(" ");
+  await equal(classicCreateElement("div", many), `<div ${attributes}></div>`);
+  const long = `x-${"a".repeat(200)}`;
+  await equal(classicCreateElement(long, { [long]: "" }), `<${long} ${long}=""></${long}>`);
+  await equal(classicCreateElement("div", { "x onclick": "1", id: "ok" }), `<div id="ok"></div>`);
+});
+
 test("framework attribute names are kept", () => {
   const props: any = { "@click": "f()", "x-on:click": "g()", ":class": "c", "hx-get": "/" };
   return equal(
@@ -116,6 +129,15 @@ test("custom element with aria and data attributes", () =>
     <my-element aria-label="x" data-id="1"></my-element>,
     `<my-element aria-label="x" data-id="1"></my-element>`,
   ));
+
+test("an object attribute that contains itself fails the render", async () => {
+  // Like JSON.stringify, which can't convert it.
+  const row: Record<string, unknown> = { id: 1 };
+  row.parent = row;
+  for (const render of renderers) {
+    await assert.rejects(async () => render(<div data-row={row} />), TypeError);
+  }
+});
 
 test("own __proto__ attribute is rendered", () => {
   // Spreading parsed JSON gives an own `__proto__` key.
