@@ -175,7 +175,4 @@ test("async iterable item error stops the source", async () => {
 });
 
 test("Node.js readable stream of strings renders escaped", () =>
-  equal(
-    () => <p>{Readable.from(["<b>", "x"])}</p>,
-    `<p>&lt;b&gt;x</p>`,
-  ));
+  equal(() => <p>{Readable.from(["<b>", "x"])}</p>, `<p>&lt;b&gt;x</p>`));

@@ -8,11 +8,7 @@ import { streamToChunks } from "./helpers/stream-to-chunks.js";
 // Renders with both renderers, so a test can check that they agree.
 async function equalXML(jsx: Renderable | (() => Renderable), str: string, context = {}) {
   const createJsx = typeof jsx === "function" ? jsx : () => jsx;
-  assert.strictEqual(
-    await jsxToString.call(context, createJsx()),
-    str,
-    "jsxToString",
-  );
+  assert.strictEqual(await jsxToString.call(context, createJsx()), str, "jsxToString");
   assert.strictEqual(
     (await streamToChunks(jsxToStream.call(context, createJsx()))).join(""),
     str,
