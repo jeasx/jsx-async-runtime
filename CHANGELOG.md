@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.0.0 - UNRELEASED
+## 4.0.0 - 2026-12-16
 
 Removes rarely used features to make the runtime smaller (about 60% less code without its JSX types), and renders HTML and XML the same way. Rendering is about 15% faster, and about 30% faster when the runtime is bundled with esbuild. Most apps only need to update snapshot tests for the new markup (`hidden=""`, `<br/>`). The other breaking changes matter only if you pass streams to `html()`, render bytes or Node.js streams, pass promises as attribute values, render long or endless sync generators or stream very large pages to slow clients.
 
