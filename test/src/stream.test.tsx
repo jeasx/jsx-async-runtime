@@ -1,4 +1,4 @@
-import { createElement, jsxToStream, jsxToString } from "jsx-async-runtime";
+import { createElement, isJsxNode, jsxToStream, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { setFlagsFromString } from "node:v8";
@@ -245,7 +245,7 @@ test("stream cancel stops calling a jsxToString override", async () => {
   const atCancel = calls;
   await reader.cancel();
   await delay(60);
-  assert.ok(calls <= atCancel + 1, `${calls - atCancel} components called after cancel`);
+  assert.strictEqual(calls, atCancel, `${calls - atCancel} components called after cancel`);
 });
 
 test("stream of a long async iterable doesn't grow memory per item", async () => {
@@ -274,4 +274,39 @@ test("stream reports a bad context through the stream instead of throwing", asyn
   revoke();
   const stream = jsxToStream.call(proxy, <p>a</p>);
   await assert.rejects(stream.getReader().read(), TypeError);
+});
+
+test("a jsxToString call inside an override runs to the end after a cancel", async () => {
+  const calls: string[] = [];
+  async function Step({ name }: { name: string }) {
+    await delay(10);
+    calls.push(name);
+    return name;
+  }
+  // Renders a section with a nested call, e.g. to change its markup.
+  // The nested render has its own writer, so the stream's cancel doesn't reach it.
+  const context = {
+    jsxToString(element: JSX.Element) {
+      if (isJsxNode(element) && element.tag === "section") {
+        return jsxToString.call({}, element);
+      }
+      return jsxToString.call(this, element);
+    },
+  };
+  const reader = jsxToStream
+    .call(
+      context,
+      <div>
+        <section>
+          <Step name="a" />
+          <Step name="b" />
+        </section>
+        <Step name="after" />
+      </div>,
+    )
+    .getReader();
+  assert.deepStrictEqual(await reader.read(), { done: false, value: "<div>" });
+  await reader.cancel();
+  await delay(60);
+  assert.deepStrictEqual(calls, ["a", "b"]);
 });

@@ -76,3 +76,19 @@ test("decoded bytes render as text", async () => {
     `<p>&lt;b&gt;😀&lt;/b&gt;</p>`,
   );
 });
+
+test("an override gets bytes as they are", async () => {
+  // Only the default rendering fails for bytes, so an override can decode them itself.
+  const context = {
+    jsxToString(element: JSX.Element): string | Promise<string> {
+      if (element instanceof Uint8Array) {
+        return new TextDecoder().decode(element);
+      }
+      return jsxToString.call(this, element);
+    },
+  };
+  assert.strictEqual(
+    await jsxToString.call(context, <p>{bytes("<b>ü</b>")}</p>),
+    "<p><b>ü</b></p>",
+  );
+});

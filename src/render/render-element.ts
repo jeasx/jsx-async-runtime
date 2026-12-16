@@ -305,6 +305,8 @@ function renderNested(this: any, jsxElement: JSX.Element, writer: Writer): void 
   if (typeof $jsxToString !== "function" || $jsxToString === jsxToString) {
     return renderElement.call(this, jsxElement, writer);
   }
+  // Don't call the override once the stream reader is gone, like components.
+  throwIfCancelled(writer);
   const result = $jsxToString.call(this, jsxElement);
   if (isPromise(result)) {
     return flushAndAwait(writer, result).then(($result) =>
