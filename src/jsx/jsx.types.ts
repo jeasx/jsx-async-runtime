@@ -68,6 +68,12 @@ declare global {
       key?: string | number | bigint | null;
     }
 
+    // Names the prop that holds the children. TypeScript only reads it with `"jsx": "preserve"`
+    // or the classic runtime, and rejects components with required `children` there without it.
+    interface ElementChildrenAttribute {
+      children: {};
+    }
+
     interface GlobalAttributes {
       accesskey?: string;
       anchor?: string;
@@ -927,7 +933,7 @@ declare global {
         autoplay?: "" | "autoplay" | boolean;
         controls?: "" | "controls" | boolean;
         controlslist?: string;
-        crossorigin?: "" | "anonymous" | "use-credentials";
+        crossorigin?: "" | "anonymous" | "use-credentials" | true;
         disableremoteplayback?: "" | "disableremoteplayback" | boolean;
         loop?: "" | "loop" | boolean;
         muted?: "" | "muted" | boolean;
@@ -1205,7 +1211,7 @@ declare global {
       img: {
         alt?: string;
         attributionsrc?: string;
-        crossorigin?: "" | "anonymous" | "use-credentials";
+        crossorigin?: "" | "anonymous" | "use-credentials" | true;
         decoding?: "sync" | "async" | "auto";
         elementtiming?: string;
         fetchpriority?: "high" | "low" | "auto";
@@ -1315,7 +1321,7 @@ declare global {
       link: {
         as?: string;
         blocking?: "render" | "script" | "style";
-        crossorigin?: "anonymous" | "use-credentials" | "";
+        crossorigin?: "anonymous" | "use-credentials" | "" | true;
         disabled?: "" | "disabled" | boolean;
         fetchpriority?: "high" | "low" | "auto";
         href?: string;
@@ -1493,7 +1499,7 @@ declare global {
         async?: "" | "async" | boolean;
         attributionsrc?: string;
         blocking?: "render" | "script" | "style";
-        crossorigin?: "anonymous" | "use-credentials" | "";
+        crossorigin?: "anonymous" | "use-credentials" | "" | true;
         defer?: "" | "defer" | boolean;
         fetchpriority?: "high" | "low" | "auto";
         integrity?: string;
@@ -1710,7 +1716,7 @@ declare global {
         autoplay?: "" | "autoplay" | boolean;
         controls?: "" | "controls" | boolean;
         controlslist?: string;
-        crossorigin?: "" | "anonymous" | "use-credentials";
+        crossorigin?: "" | "anonymous" | "use-credentials" | true;
         disablepictureinpicture?: "" | "disablepictureinpicture" | boolean;
         disableremoteplayback?: "" | "disableremoteplayback" | boolean;
         height?: number | string;

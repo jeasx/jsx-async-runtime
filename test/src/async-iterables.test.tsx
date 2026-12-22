@@ -1,6 +1,8 @@
-import { jsxToStream, jsxToString } from "jsx-async-runtime";
+import { escapeEntities, jsxToStream, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
+import { createReadStream, readFileSync } from "node:fs";
 import { Readable } from "node:stream";
+import { TextDecoderStream } from "node:stream/web";
 import test from "node:test";
 import { delay } from "./helpers/delay.js";
 import { equal } from "./helpers/equal.js";
@@ -176,3 +178,35 @@ test("async iterable item error stops the source", async () => {
 
 test("Node.js readable stream of strings renders escaped", () =>
   equal(() => <p>{Readable.from(["<b>", "x"])}</p>, `<p>&lt;b&gt;x</p>`));
+
+// Passes a Node.js file stream like the README recommends.
+const readFileStream = (path: string) =>
+  Readable.toWeb(createReadStream(path)).pipeThrough(new TextDecoderStream());
+
+// The file is read (or fails) while nothing reads its stream yet, which must not crash Node.
+const Slow = () => delay(20, "");
+
+test("Node.js file stream renders after a slow sibling", () => {
+  const path = import.meta.filename;
+  return equal(
+    () => (
+      <pre>
+        <Slow />
+        {readFileStream(path)}
+      </pre>
+    ),
+    `<pre>${escapeEntities(readFileSync(path, "utf8"))}</pre>`,
+  );
+});
+
+test("Node.js file stream that fails before rendering gets to it rejects", async () => {
+  for (const render of renderers) {
+    const page = (
+      <pre>
+        <Slow />
+        {readFileStream(`${import.meta.filename}.missing`)}
+      </pre>
+    );
+    await assert.rejects(render(page), { code: "ENOENT" });
+  }
+});

@@ -5,6 +5,7 @@ import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import Timeout from "./components/Timeout.js";
 import { delay } from "./helpers/delay.js";
+import { rejectAfter } from "./helpers/reject-after.js";
 import { streamToChunks } from "./helpers/stream-to-chunks.js";
 
 test("stream sends sync markup as one chunk", async () =>
@@ -221,6 +222,66 @@ test("a ReadableStream reached after the stream was cancelled is cancelled", asy
   await reader.cancel();
   await delay(30);
   assert.ok(cancelled, "source was not cancelled");
+});
+
+test("a ReadableStream yielded after the stream was cancelled is cancelled", async () => {
+  let cancelled = false;
+  async function* Pages() {
+    await delay(5);
+    yield new ReadableStream<string>({
+      cancel() {
+        cancelled = true;
+      },
+    });
+  }
+  // Rendering starts right away, so it already waits for the first item at the cancel.
+  await jsxToStream(<Pages />).cancel();
+  await delay(20);
+  assert.ok(cancelled, "source was not cancelled");
+});
+
+test("a ReadableStream reached after a cancel is cancelled without calling the override", async () => {
+  let cancelled = false;
+  let calls = 0;
+  const context = {
+    jsxToString(element: JSX.Element) {
+      calls++;
+      return jsxToString.call(this, element);
+    },
+  };
+  async function Proxy() {
+    await delay(5);
+    return new ReadableStream<string>({
+      cancel() {
+        cancelled = true;
+      },
+    });
+  }
+  await jsxToStream.call(context, <Proxy />).cancel();
+  await delay(20);
+  assert.ok(cancelled, "source was not cancelled");
+  assert.strictEqual(calls, 0);
+});
+
+test("promises that arrive after the stream was cancelled leave no unhandled rejection", async () => {
+  // Loads that fail after the client disconnected, e.g. since their queries were aborted.
+  async function* Pages() {
+    await delay(5);
+    yield [rejectAfter(5, "yielded after the cancel")];
+  }
+  async function List() {
+    await delay(5);
+    return [rejectAfter(5, "returned after the cancel")];
+  }
+  const context = {
+    jsxToString(element: JSX.Element) {
+      return jsxToString.call(this, element);
+    },
+  };
+  await jsxToStream(<Pages />).cancel();
+  await jsxToStream.call(context, <List />).cancel();
+  // An unhandled rejection would fail this test.
+  await delay(30);
 });
 
 test("stream cancel doesn't leave an override promise unhandled", async () => {

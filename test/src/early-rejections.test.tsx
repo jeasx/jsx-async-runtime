@@ -1,4 +1,4 @@
-import { createElement } from "jsx-async-runtime";
+import { createElement, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import Timeout from "./components/Timeout.js";
@@ -114,6 +114,18 @@ test("component returns a nested array with a rejecting promise", () => {
   const Slow = () => delay(30, "a");
   const List = () => [<Slow />, [[rejectAfter(5, "nested array")]]];
   return rejects(() => <List />, "nested array");
+});
+
+test("component returns an array with a rejecting promise to an override that waits", () => {
+  // The promise rejects before the override passes the array on.
+  const context = {
+    async jsxToString(element: JSX.Element): Promise<string> {
+      await delay(20);
+      return jsxToString.call(this, element);
+    },
+  };
+  const List = () => [rejectAfter(5, "override")];
+  return assert.rejects(async () => jsxToString.call(context, <List />), { message: "override" });
 });
 
 test("promise child rejects after an earlier sibling threw", () => {

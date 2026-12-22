@@ -32,6 +32,23 @@ export function knownAttributesTakeTheirHtmlTypes() {
   <div title={url} />;
 }
 
+export function crossoriginNeedsNoValue() {
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />;
+  <script src="a.js" crossorigin />;
+  <img src="a.png" crossorigin />;
+  <audio src="a.mp3" crossorigin />;
+  <video src="a.mp4" crossorigin />;
+  // @ts-expect-error
+  <img src="a.png" crossorigin="yes" />;
+}
+
+export function childrenPropIsDeclared() {
+  // Needed to type-check children with `"jsx": "preserve"` and the classic runtime. This project
+  // is compiled with `"react-jsx"`, which doesn't read it, so only its declaration is checked.
+  const name: keyof JSX.ElementChildrenAttribute = "children";
+  return name;
+}
+
 export function unknownAttributesTakeAnyValue() {
   <div data-config={{ a: 1 }} data-tags={new Set(["a"])} data-url={new URL("https://a.b/")} />;
 }

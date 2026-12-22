@@ -275,9 +275,9 @@ async function renderAsyncIterable(
     throw error;
   }
   for await (const item of iterable) {
-    // Don't render or pull more items once the stream reader is gone.
-    throwIfCancelled(writer);
     // Promise items (e.g. from a `ReadableStream`) are awaited like in arrays.
+    // An item that arrives after a cancel is rendered as well: that handles rejections of its
+    // promises and stops a stream in it. Then flush() throws, so no more items are pulled.
     await renderAwaitable.call(this, item, writer);
     writer.flush();
   }
@@ -310,11 +310,13 @@ function renderNested(this: any, jsxElement: JSX.Element, writer: Writer): void 
   // The runtime's own `jsxToString` (e.g. in `{ jsxToString, user }`) renders the same
   // as no override, so it is skipped: that keeps streaming in chunks and avoids a nested render
   // per element.
-  if (typeof $jsxToString !== "function" || $jsxToString === jsxToString) {
+  // After a cancel, the override isn't called anymore, like components. The default rendering
+  // drops the element instead: it handles rejections of its promises and stops a stream in it.
+  if (typeof $jsxToString !== "function" || $jsxToString === jsxToString || writer.cancelled) {
     return renderElement.call(this, jsxElement, writer);
   }
-  // Don't call the override once the stream reader is gone, like components.
-  throwIfCancelled(writer);
+  // The override may drop an array or pass it on late, so its promises may reject before that.
+  handleRejection(jsxElement);
   const result = $jsxToString.call(this, jsxElement);
   if (isPromise(result)) {
     return flushAndAwait(writer, result).then(($result) =>
