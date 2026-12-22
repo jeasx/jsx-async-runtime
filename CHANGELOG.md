@@ -5,6 +5,7 @@
 ### Fixes
 
 - **Node.js streams with an encoding:** the README recommended passing `fs.createReadStream(path, "utf8")` as `Readable.toWeb(stream)`, which crashes Node when a chunk arrives while nothing reads the stream, e.g. while an earlier async component is still loading. If your code does this, change it to `Readable.toWeb(fs.createReadStream(path)).pipeThrough(new TextDecoderStream())`. The README is corrected.
+- **Promises that resolve to more promises:** when a promise passed as a child or prop resolves to an array or object with promises, e.g. `{loadIds().then((ids) => ids.map(loadItem))}`, and one of them rejects while an earlier component is still loading, Node no longer crashes with an unhandled rejection.
 - **Promises that arrive after a cancel:** when a client disconnects while a stream waits for the next item of an async iterable, and that item is an array of promises (e.g. from `yield ids.map(loadRow)`), a promise that rejects no longer crashes Node. A stream that arrives as an item after a cancel is cancelled now, too.
 - **Streams that arrive after a cancel, with an override:** the fix of 4.0.1 also works with a `this.jsxToString` override now, e.g. when the top-level component returns a `fetch()` body. Renders inside the override still run to the end.
 - **Arrays of promises with an override:** when a component returns an array of promises (e.g. `ids.map(loadItem)`) and a `this.jsxToString` override waits before passing it on, or drops it, a promise that rejects no longer crashes Node.

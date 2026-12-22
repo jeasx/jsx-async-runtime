@@ -12,9 +12,10 @@ const MAX_ARRAY_DEPTH = 3;
  *
  * Covers a promise passed as is, promises in an array (from `start` on) and in the arrays
  * nested in it, e.g. children like `{[<Header />, ids.map(loadItem)]}`, and promises that are
- * values of a plain object, e.g. a prop like `data={{ user: loadUser() }}`. Promises nested
- * deeper in objects, in objects inside arrays, or in a `Set` or `Map` aren't looked for,
- * so passing large data (e.g. rows) to many elements stays cheap.
+ * values of a plain object, e.g. a prop like `data={{ user: loadUser() }}`. The same goes for
+ * what these promises resolve to, e.g. `loadIds().then((ids) => ids.map(loadItem))`.
+ * Promises nested deeper in objects, in objects inside arrays, or in a `Set` or `Map` aren't
+ * looked for, so passing large data (e.g. rows) stays cheap.
  */
 export function handleRejection(value: unknown, start = 0): void {
   if (typeof value !== "object" || value === null) {
@@ -60,10 +61,19 @@ function handleObject(record: Record<string, unknown>): void {
   }
 }
 
+// The promises handled so far. Each one is handled only once, so a promise that resolves to an
+// object that holds it (e.g. a store with a `ready` promise) can't loop forever.
+const handledPromises = new WeakSet<Promise<unknown>>();
+
 // Deliberately `instanceof Promise`, not isPromise(): only native promises report unhandled
 // rejections, and calling then() on other thenables can start work early (e.g. a lazy query builder).
+// Lazy subclasses of `Promise` (e.g. a postgres.js query) do start early, see the README.
 function ignoreRejection(promise: Promise<unknown>): void {
-  promise.then(undefined, noOp);
+  if (!handledPromises.has(promise)) {
+    handledPromises.add(promise);
+    // catch() also covers errors of handleRejection() itself, e.g. from a getter that throws.
+    promise.then(handleRejection).catch(noOp);
+  }
 }
 
 // The rejection handler of ignoreRejection(): the error is reported by whoever awaits the promise.

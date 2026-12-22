@@ -157,7 +157,9 @@ async function UserCard({ user }) {
 }
 ```
 
-Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. This covers a promise passed as a child or prop, promises in an array (e.g. `users={[loadUser(1), loadUser(2)]}` or `{ids.map(loadItem)}`, also in arrays nested up to 3 levels deep, e.g. `[a, [b, [p]]]`), and promises that are values of an object prop (e.g. `data={{ user: loadUser(), posts: loadPosts() }}`). Promises nested deeper aren't looked for, so passing large data stays cheap: not in nested objects (e.g. `data={{ profile: { user } }}`), objects inside arrays (e.g. `users={[{ avatar }]}`), arrays nested deeper, arrays inside objects, `Set`s, `Map`s or iterators. Pass such promises as their own prop or in an array instead: if one of them rejects before rendering gets to it, Node crashes with an unhandled rejection.
+Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. This covers a promise passed as a child or prop, promises in an array (e.g. `users={[loadUser(1), loadUser(2)]}` or `{ids.map(loadItem)}`, also in arrays nested up to 3 levels deep, e.g. `[a, [b, [p]]]`), and promises that are values of an object prop (e.g. `data={{ user: loadUser(), posts: loadPosts() }}`). The same goes for what these promises resolve to, e.g. `{loadIds().then((ids) => ids.map(loadItem))}`. Promises nested deeper aren't looked for, so passing large data stays cheap: not in nested objects (e.g. `data={{ profile: { user } }}`), objects inside arrays (e.g. `users={[{ avatar }]}`), arrays nested deeper, arrays inside objects, `Set`s, `Map`s or iterators. Pass such promises as their own prop or in an array instead: if one of them rejects before rendering gets to it, Node crashes with an unhandled rejection.
+
+An array is searched for promises again for every element it is passed to. If many elements need the same large array, wrap it in an object, e.g. `data={{ rows }}`, since arrays inside objects aren't searched. A lazy promise, which normally starts only when it is awaited (e.g. a postgres.js query), starts as soon as it is passed as a child or prop, even if it is never rendered. To run it only when needed, pass a function that creates it, e.g. ``loadPosts={() => sql`SELECT * FROM posts`}``.
 
 `jsxToString` returns a plain `string` as long as rendering never had to wait, and a `Promise<string>` as soon as it waits for anything: an async component, a promise child or an async iterable. Using `await` works in both cases.
 
@@ -218,9 +220,9 @@ Valid names are still rendered as written, and some of them run code. Spreading 
 // Pick known attributes instead of spreading untrusted data.
 <div title={body.title} lang={body.lang} />;
 
-// Allow only known tags for a dynamic tag name.
+// Allow only known tags for a dynamic tag name. TypeScript rejects `<Heading>` here.
 const Heading = ["h1", "h2", "h3"].includes(level) ? level : "h2";
-<Heading>{text}</Heading>;
+createElement(Heading, null, text);
 ```
 
 Only elements created by JSX or `createElement` are rendered. Objects that merely look like elements, e.g. `{ "tag": "script", ... }` parsed from a request body, render nothing, so user data passed as a child can't inject tags. To build elements in code, use `createElement`.
@@ -294,6 +296,8 @@ createServer(async (request, response) => {
 ```
 
 Use `pipeline` rather than `.pipe()`: it closes the response when a component throws and stops rendering when the client disconnects. `.pipe()` doesn't handle stream errors, so a single failing component would crash the server.
+
+In TypeScript with `strict`, `Readable.fromWeb()` needs a cast, since the DOM types of the global `ReadableStream` don't match: `Readable.fromWeb(jsxToStream(<App />) as ReadableStream)`, with `import type { ReadableStream } from "node:stream/web"`.
 
 The web `Response` API (e.g. in Deno, Bun, Cloudflare Workers or Hono) expects bytes, so encode the markup with a `TextEncoderStream`:
 

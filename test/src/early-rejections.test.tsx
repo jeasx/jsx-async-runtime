@@ -105,6 +105,36 @@ test("promise in an object prop rejects while an earlier sibling is pending", ()
   );
 });
 
+test("promise child resolves to an array with a rejecting promise", () => {
+  const Slow = () => delay(30, "a");
+  // Like `loadIds().then((ids) => ids.map(loadItem))`.
+  const loadItems = () => delay(1).then(() => [rejectAfter(5, "resolved array")]);
+  return rejects(
+    () => (
+      <div>
+        <Slow />
+        {loadItems()}
+      </div>
+    ),
+    "resolved array",
+  );
+});
+
+test("promise prop resolves to an object with a rejecting promise", () => {
+  const Slow = () => delay(30, "a");
+  const loadData = async () => ({ user: rejectAfter(5, "resolved object") });
+  const User = async ({ data }: { data: Promise<{ user: Promise<string> }> }) => (await data).user;
+  return rejects(
+    () => (
+      <div>
+        <Slow />
+        <User data={loadData()} />
+      </div>
+    ),
+    "resolved object",
+  );
+});
+
 test("component returns an array with a rejecting promise", () => {
   const List = () => [delay(30, "a"), rejectAfter(5, "array")];
   return rejects(() => <List />, "array");
@@ -175,6 +205,39 @@ test("object props that reference themselves are fine", () => {
   node.self = node;
   const Name = ({ node }: { node: Node }) => node.self?.name;
   return equal(<Name node={node} />, `a`);
+});
+
+test("promise props that resolve to an object that holds them are fine", async () => {
+  let reads = 0;
+  const ready: Promise<object> = Promise.resolve().then(() => store);
+  const store = {
+    // Ends a loop with an error, since an endless one would block this test forever.
+    get ready() {
+      if (++reads > 10) {
+        throw new Error("loop");
+      }
+      return ready;
+    },
+  };
+  const Name = async ({ store }: { store: { ready: Promise<object> } }) => {
+    await store.ready;
+    return "a";
+  };
+  assert.strictEqual(await jsxToString(<Name store={store} />), "a");
+  await delay(5);
+  assert.ok(reads <= 10, "looped");
+});
+
+test("promise prop that resolves to an object with a getter that throws is fine", async () => {
+  const data = Promise.resolve({
+    get user() {
+      throw new Error("getter");
+    },
+  });
+  const Unused = (_: { data: Promise<object> }) => "a";
+  await equal(<Unused data={data} />, `a`);
+  // Give an unhandled rejection the chance to fail the test.
+  await delay(5);
 });
 
 test("array props that contain themselves are fine", () => {
