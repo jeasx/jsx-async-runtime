@@ -524,7 +524,7 @@ declare global {
       [key: string]: unknown; // Allow unknown attributes
     }
 
-    interface SVGAttributes extends EventHandlerAttributes {
+    interface SVGAttributes extends EventHandlerAttributes, AriaAttributes {
       [key: string]: unknown; // Allow unknown attributes
       // Events of animations, e.g. `<animate>`.
       onbegin?: string;

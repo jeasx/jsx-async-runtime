@@ -62,6 +62,17 @@ export function eventHandlersTakeStringsOnly() {
   <body onpageshow={() => {}} />;
 }
 
+export function ariaAttributesTakeStringsNotBooleans() {
+  <div aria-hidden="true" aria-expanded="false" />;
+  <svg aria-hidden="true" aria-label="Logo" aria-valuenow={5} />;
+  // @ts-expect-error: renders `aria-hidden=""`, which browsers treat as not set
+  <div aria-hidden={true} />;
+  // @ts-expect-error: renders `aria-hidden=""`, which browsers treat as not set
+  <svg aria-hidden={true} />;
+  // @ts-expect-error: renders nothing
+  <svg aria-expanded={false} />;
+}
+
 export function childrenPropIsDeclared() {
   // Needed to type-check children with `"jsx": "preserve"` and the classic runtime. This project
   // is compiled with `"react-jsx"`, which doesn't read it, so only its declaration is checked.
