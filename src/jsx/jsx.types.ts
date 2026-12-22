@@ -197,7 +197,6 @@ declare global {
         | "treeitem"
         | "widget"
         | "window"
-        | "none presentation"
         | (string & {});
       slot?: string;
       spellcheck?: "" | "true" | "false" | true;
