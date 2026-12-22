@@ -157,7 +157,7 @@ async function UserCard({ user }) {
 }
 ```
 
-Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. This covers a promise passed as a child or prop, promises in an array (e.g. `users={[loadUser(1), loadUser(2)]}` or `{ids.map(loadItem)}`, also in arrays nested up to 3 levels deep, e.g. `[a, [b, [p]]]`), and promises that are values of an object prop (e.g. `data={{ user: loadUser(), posts: loadPosts() }}`). The same goes for what these promises resolve to, e.g. `{loadIds().then((ids) => ids.map(loadItem))}`. Promises nested deeper aren't looked for, so passing large data stays cheap: not in nested objects (e.g. `data={{ profile: { user } }}`), objects inside arrays (e.g. `users={[{ avatar }]}`), arrays nested deeper, arrays inside objects, `Set`s, `Map`s or iterators. Pass such promises as their own prop or in an array instead: if one of them rejects before rendering gets to it, Node crashes with an unhandled rejection.
+Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. This covers a promise passed as a child or prop, promises in an array (e.g. `users={[loadUser(1), loadUser(2)]}` or `{ids.map(loadItem)}`, also in arrays nested up to 3 levels deep, e.g. `[a, [b, [p]]]`; several children already count as one level, so next to a sibling only 2 are left, e.g. `<p><Header />{[a, [p]]}</p>`), and promises that are values of an object prop (e.g. `data={{ user: loadUser(), posts: loadPosts() }}`). The same goes for what these promises resolve to, e.g. `{loadIds().then((ids) => ids.map(loadItem))}`. Promises nested deeper aren't looked for, so passing large data stays cheap: not in nested objects (e.g. `data={{ profile: { user } }}`), objects inside arrays (e.g. `users={[{ avatar }]}`), arrays nested deeper, arrays inside objects, `Set`s, `Map`s or iterators. Pass such promises as their own prop or in an array instead: if one of them rejects before rendering gets to it, Node crashes with an unhandled rejection.
 
 An array is searched for promises again for every element it is passed to. If many elements need the same large array, wrap it in an object, e.g. `data={{ rows }}`, since arrays inside objects aren't searched. A lazy promise, which normally starts only when it is awaited (e.g. a postgres.js query), starts as soon as it is passed as a child or prop, even if it is never rendered. To run it only when needed, pass a function that creates it, e.g. ``loadPosts={() => sql`SELECT * FROM posts`}``.
 
@@ -174,6 +174,8 @@ try {
 ```
 
 Without `await` (e.g. `jsxToString(...).catch(...)`), check for a string first: a successful sync render returns a string, which has no `.catch()`.
+
+Elements can't be nested without limit: at roughly 1,000 levels, the render fails with a `RangeError` ("Maximum call stack size exceeded"), and with a `this.jsxToString` override it can even crash Node. Real pages don't come close, but limit the depth of nested data from users before rendering it, e.g. reply chains in a comment thread.
 
 ## Escaping HTML
 
