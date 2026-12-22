@@ -933,7 +933,7 @@ declare global {
         autoplay?: "" | "autoplay" | boolean;
         controls?: "" | "controls" | boolean;
         controlslist?: string;
-        crossorigin?: "" | "anonymous" | "use-credentials" | true;
+        crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         disableremoteplayback?: "" | "disableremoteplayback" | boolean;
         loop?: "" | "loop" | boolean;
         muted?: "" | "muted" | boolean;
@@ -1211,7 +1211,7 @@ declare global {
       img: {
         alt?: string;
         attributionsrc?: string;
-        crossorigin?: "" | "anonymous" | "use-credentials" | true;
+        crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         decoding?: "sync" | "async" | "auto";
         elementtiming?: string;
         fetchpriority?: "high" | "low" | "auto";
@@ -1321,7 +1321,7 @@ declare global {
       link: {
         as?: string;
         blocking?: "render" | "script" | "style";
-        crossorigin?: "anonymous" | "use-credentials" | "" | true;
+        crossorigin?: "anonymous" | "use-credentials" | "" | boolean;
         disabled?: "" | "disabled" | boolean;
         fetchpriority?: "high" | "low" | "auto";
         href?: string;
@@ -1499,7 +1499,7 @@ declare global {
         async?: "" | "async" | boolean;
         attributionsrc?: string;
         blocking?: "render" | "script" | "style";
-        crossorigin?: "anonymous" | "use-credentials" | "" | true;
+        crossorigin?: "anonymous" | "use-credentials" | "" | boolean;
         defer?: "" | "defer" | boolean;
         fetchpriority?: "high" | "low" | "auto";
         integrity?: string;
@@ -1716,7 +1716,7 @@ declare global {
         autoplay?: "" | "autoplay" | boolean;
         controls?: "" | "controls" | boolean;
         controlslist?: string;
-        crossorigin?: "" | "anonymous" | "use-credentials" | true;
+        crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         disablepictureinpicture?: "" | "disablepictureinpicture" | boolean;
         disableremoteplayback?: "" | "disableremoteplayback" | boolean;
         height?: number | string;

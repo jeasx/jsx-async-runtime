@@ -38,6 +38,10 @@ export function crossoriginNeedsNoValue() {
   <img src="a.png" crossorigin />;
   <audio src="a.mp3" crossorigin />;
   <video src="a.mp4" crossorigin />;
+  // `false` leaves the attribute out, so a condition works.
+  const isRemote = Boolean(process.env.REMOTE);
+  <img src="a.png" crossorigin={isRemote} />;
+  <link rel="preload" href="a.woff2" crossorigin={isRemote && "anonymous"} />;
   // @ts-expect-error: not a valid value
   <img src="a.png" crossorigin="yes" />;
 }
