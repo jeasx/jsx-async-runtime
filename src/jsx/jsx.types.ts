@@ -531,9 +531,9 @@ declare global {
       onbegin?: string;
       onend?: string;
       onrepeat?: string;
-      /**@deprecated */
+      /** @deprecated */
       accelerate?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "accent-height"?: number | string;
       accumulate?: "none" | "sum";
       additive?: "replace" | "sum";
@@ -553,15 +553,15 @@ declare global {
         | "top"
         | "center"
         | "bottom";
-      /**@deprecated */
+      /** @deprecated */
       alphabetic?: number | string;
       amplitude?: number | string;
       /** @deprecated */
       "arabic-form"?: "initial" | "medial" | "terminal" | "isolated";
-      /**@deprecated */
+      /** @deprecated */
       ascent?: number | string;
       attributeName?: string;
-      /**@deprecated */
+      /** @deprecated */
       attributeType?: "CSS" | "XML" | "auto";
       azimuth?: number | string;
       baseFrequency?: number | string;
@@ -608,10 +608,10 @@ declare global {
       cx?: number | string;
       cy?: number | string;
       d?: string;
-      /**@deprecated */
+      /** @deprecated */
       decelerate?: number | string;
       decoding?: "sync" | "async" | "auto";
-      /**@deprecated */
+      /** @deprecated */
       descent?: number | string;
       diffuseConstant?: number | string;
       direction?: "ltr" | "rtl";
@@ -654,31 +654,31 @@ declare global {
       from?: number | string;
       fx?: number | string;
       fy?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       g1?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       g2?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "glyph-name"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "glyph-orientation-horizontal"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "glyph-orientation-vertical"?: number | string;
       glyphRef?: number | string;
       gradientTransform?: string;
       gradientUnits?: "userSpaceOnUse" | "objectBoundingBox";
-      /**@deprecated */
+      /** @deprecated */
       hanging?: number | string;
       height?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "horiz-adv-x"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "horiz-origin-x"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "horiz-origin-y"?: number | string;
       href?: string;
       id?: string;
-      /**@deprecated */
+      /** @deprecated */
       ideographic?: number | string;
       "image-rendering"?: "auto" | "optimizeSpeed" | "optimizeQuality";
       in?:
@@ -699,7 +699,7 @@ declare global {
         | (string & {});
       intercept?: number | string;
       isolation?: "auto" | "isolate";
-      /**@deprecated */
+      /** @deprecated */
       k?: number | string;
       k1?: number | string;
       k2?: number | string;
@@ -707,7 +707,7 @@ declare global {
       k4?: number | string;
       kernelMatrix?: number | string;
       kernelUnitLength?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       kerning?: number | string;
       keyPoints?: number | string;
       keySplines?: number | string;
@@ -727,14 +727,14 @@ declare global {
       mask?: string;
       maskContentUnits?: "userSpaceOnUse" | "objectBoundingBox";
       maskUnits?: "userSpaceOnUse" | "objectBoundingBox";
-      /**@deprecated */
+      /** @deprecated */
       mathematical?: number | string;
       max?: number | string;
       media?: number | string;
       method?: "align" | "stretch";
       min?: number | string;
       mode?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       name?: number | string;
       numOctaves?: number | string;
       offset?: number | string;
@@ -743,7 +743,7 @@ declare global {
         "over" | "in" | "out" | "atop" | "xor" | "lighter" | "arithmetic" | "erode" | "dilate";
       order?: number | string;
       orient?: number | "auto" | "auto-start-reverse" | (string & {});
-      /**@deprecated */
+      /** @deprecated */
       orientation?: "h" | "v";
       origin?: "default";
       overflow?: "visible" | "hidden" | "scroll" | "auto";
@@ -756,14 +756,14 @@ declare global {
         | "markers"
         | `${"fill" | "stroke" | "markers"} ${"fill" | "stroke" | "markers"}`
         | `${"fill" | "stroke" | "markers"} ${"fill" | "stroke" | "markers"} ${"fill" | "stroke" | "markers"}`;
-      /**@deprecated */
+      /** @deprecated */
       "panose-1"?: number | string;
       path?: number | string;
       pathLength?: number | string;
       patternContentUnits?: "userSpaceOnUse" | "objectBoundingBox";
       patternTransform?: number | string;
       patternUnits?: "userSpaceOnUse" | "objectBoundingBox";
-      /**@deprecated */
+      /** @deprecated */
       pitch?: number | string;
       "pointer-events"?:
         | "bounding-box"
@@ -790,9 +790,9 @@ declare global {
       refY?: number | string;
       repeatCount?: number | "indefinite" | (string & {});
       repeatDur?: number | "indefinite" | (string & {});
-      /**@deprecated */
+      /** @deprecated */
       requiredExtensions?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       requiredFeatures?: number | string;
       restart?: "always" | "whenNotActive" | "never";
       result?: string;
@@ -811,16 +811,16 @@ declare global {
       spreadMethod?: "pad" | "reflect" | "repeat";
       startOffset?: number | string;
       stdDeviation?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       stemh?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       stemv?: number | string;
       stitchTiles?: "noStitch" | "stitch";
       "stop-color"?: number | string;
       "stop-opacity"?: number | string;
       "strikethrough-position"?: number | string;
       "strikethrough-thickness"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       string?: number | string;
       stroke?: number | string;
       "stroke-align"?: number | string;
@@ -849,66 +849,66 @@ declare global {
       transform?: string;
       "transform-origin"?: string;
       type?: string;
-      /**@deprecated */
+      /** @deprecated */
       u1?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       u2?: number | string;
       "underline-position"?: number | string;
       "underline-thickness"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       unicode?: number | string;
       "unicode-bidi"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "unicode-range"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "units-per-em"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "v-alphabetic"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "v-hanging"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "v-ideographic"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "v-mathematical"?: number | string;
       values?: string;
       "vector-effect"?:
         "none" | "non-scaling-stroke" | "non-scaling-size" | "non-rotation" | "fixed-position";
-      /**@deprecated */
+      /** @deprecated */
       version?: string;
-      /**@deprecated */
+      /** @deprecated */
       "vert-adv-y"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "vert-origin-x"?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "vert-origin-y"?: number | string;
-      viewBox?: string | undefined;
+      viewBox?: string;
       visibility?: "visible" | "hidden" | "collapse";
       width?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       widths?: number | string;
       "word-spacing"?: number | "normal" | (string & {});
       "writing-mode"?: "horizontal-tb" | "vertical-rl" | "vertical-lr";
       x?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       "x-height"?: number | string;
       x1?: number | string;
       x2?: number | string;
       xChannelSelector?: "R" | "G" | "B" | "A";
-      /**@deprecated */
+      /** @deprecated */
       "xlink:actuate"?: string;
-      /**@deprecated */
+      /** @deprecated */
       "xlink:arcrole"?: string;
-      /**@deprecated */
+      /** @deprecated */
       "xlink:href"?: string;
-      /**@deprecated */
+      /** @deprecated */
       "xlink:show"?: "new" | "replace" | "embed" | "other" | "none";
-      /**@deprecated */
+      /** @deprecated */
       "xlink:title"?: string;
-      /**@deprecated */
+      /** @deprecated */
       "xlink:type"?: string;
-      /**@deprecated */
+      /** @deprecated */
       "xml:lang"?: string;
-      /**@deprecated */
+      /** @deprecated */
       "xml:space"?: string;
       xmlns?: string;
       "xmlns:xlink"?: string;
@@ -917,7 +917,7 @@ declare global {
       y2?: number | string;
       yChannelSelector?: "R" | "G" | "B" | "A";
       z?: number | string;
-      /**@deprecated */
+      /** @deprecated */
       zoomAndPan?: "disable" | "magnify";
     }
 
@@ -992,9 +992,7 @@ declare global {
         target?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
       } & HTMLAttributes;
       bdi: HTMLAttributes;
-      bdo: {
-        dir?: "ltr" | "rtl" | "auto";
-      } & HTMLAttributes;
+      bdo: HTMLAttributes;
       /** @deprecated */
       big: HTMLAttributes;
       blockquote: {
@@ -1016,12 +1014,8 @@ declare global {
         onafterprint?: string;
         onbeforeprint?: string;
         onbeforeunload?: string;
-        onblur?: string;
-        onerror?: string;
-        onfocus?: string;
         onhashchange?: string;
         onlanguagechange?: string;
-        onload?: string;
         onmessage?: string;
         onmessageerror?: string;
         onoffline?: string;
@@ -1032,7 +1026,6 @@ declare global {
         onpageswap?: string;
         onpopstate?: string;
         onrejectionhandled?: string;
-        onresize?: string;
         onstorage?: string;
         onunhandledrejection?: string;
         onunload?: string;
@@ -1166,7 +1159,7 @@ declare global {
         accept?: string;
         "accept-charset"?: string;
         action?: string;
-        autocomplete?: "on" | "off" | string;
+        autocomplete?: "on" | "off" | (string & {});
         enctype?: "application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain";
         method?: "post" | "get" | "dialog";
         name?: string;
@@ -1294,7 +1287,7 @@ declare global {
       input: {
         accept?: string;
         alt?: string;
-        autocomplete?: "on" | "off" | string;
+        autocomplete?: "on" | "off" | (string & {});
         autocorrect?: "on" | "off";
         capture?: boolean | "user" | "environment";
         checked?: "" | "checked" | boolean;
@@ -1308,8 +1301,6 @@ declare global {
         formtarget?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
         height?: number | string;
         incremental?: boolean | string;
-        id?: string;
-        inputmode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
         list?: string;
         max?: number | string;
         maxlength?: number | string;
@@ -1328,8 +1319,6 @@ declare global {
         size?: number | string;
         src?: string;
         step?: number | string;
-        tabindex?: number | string;
-        title?: string;
         type?:
           | "button"
           | "checkbox"
@@ -1386,7 +1375,6 @@ declare global {
         referrerpolicy?: ReferrerPolicyAttributes;
         rel?: RelAttributes | `${RelAttributes} ${RelAttributes}` | (string & {});
         sizes?: string;
-        title?: string;
         type?: string;
       } & HTMLAttributes;
       main: HTMLAttributes;
@@ -1557,7 +1545,6 @@ declare global {
         fetchpriority?: "high" | "low" | "auto";
         integrity?: string;
         nomodule?: "" | "nomodule" | boolean;
-        nonce?: string;
         referrerpolicy?: ReferrerPolicyAttributes;
         src?: string;
         type?: string;
@@ -1569,7 +1556,7 @@ declare global {
       search: HTMLAttributes;
       section: HTMLAttributes;
       select: {
-        autocomplete?: "on" | "off" | string;
+        autocomplete?: "on" | "off" | (string & {});
         disabled?: "" | "disabled" | boolean;
         form?: string;
         multiple?: "" | "multiple" | boolean;
@@ -1598,8 +1585,6 @@ declare global {
       style: {
         blocking?: "render" | "script" | "style";
         media?: string;
-        nonce?: string;
-        title?: string;
         /** @deprecated */
         type?: string;
       } & HTMLAttributes;
@@ -1670,7 +1655,7 @@ declare global {
         shadowrootserializable?: "" | "shadowrootserializable" | boolean;
       } & HTMLAttributes;
       textarea: {
-        autocomplete?: "on" | "off" | string;
+        autocomplete?: "on" | "off" | (string & {});
         autocorrect?: "on" | "off";
         cols?: number | string;
         dirname?: string;
