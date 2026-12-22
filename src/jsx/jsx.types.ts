@@ -71,7 +71,7 @@ declare global {
     // Names the prop that holds the children. TypeScript only reads it with `"jsx": "preserve"`
     // or the classic runtime, and rejects components with required `children` there without it.
     interface ElementChildrenAttribute {
-      children: {};
+      children: unknown;
     }
 
     interface GlobalAttributes {

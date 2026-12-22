@@ -8,27 +8,27 @@ import test from "node:test";
 
 export function htmlTakesStringsOnly() {
   html("<b>ok</b>");
-  // @ts-expect-error
+  // @ts-expect-error: null isn't a string
   html(null);
-  // @ts-expect-error
+  // @ts-expect-error: undefined isn't a string
   html(undefined);
-  // @ts-expect-error
+  // @ts-expect-error: a stream isn't a string
   html(new ReadableStream<string>());
 }
 
 export function attributesDontTakePromises() {
-  // @ts-expect-error
+  // @ts-expect-error: promises aren't awaited in attributes
   <img src={Promise.resolve("a.png")} />;
-  // @ts-expect-error
+  // @ts-expect-error: promises aren't awaited in attributes
   <div title={Promise.resolve("a")} />;
 }
 
 export function knownAttributesTakeTheirHtmlTypes() {
   const url = new URL("https://example.com/");
   <a href={String(url)} title="Home" />;
-  // @ts-expect-error
+  // @ts-expect-error: a URL isn't a string
   <a href={url} />;
-  // @ts-expect-error
+  // @ts-expect-error: a URL isn't a string
   <div title={url} />;
 }
 
@@ -38,7 +38,7 @@ export function crossoriginNeedsNoValue() {
   <img src="a.png" crossorigin />;
   <audio src="a.mp3" crossorigin />;
   <video src="a.mp4" crossorigin />;
-  // @ts-expect-error
+  // @ts-expect-error: not a valid value
   <img src="a.png" crossorigin="yes" />;
 }
 
@@ -56,18 +56,18 @@ export function unknownAttributesTakeAnyValue() {
 export function childrenDontTakeObjectsWithoutConversion() {
   const url = new URL("https://example.com/");
   createElement("p", null, String(url));
-  // @ts-expect-error
+  // @ts-expect-error: a URL isn't a valid child
   createElement("p", null, url);
 
   const Card = ({ children }: { children?: JSX.Children }) => <div>{children}</div>;
   <Card>{String(url)}</Card>;
-  // @ts-expect-error
+  // @ts-expect-error: a URL isn't a valid child
   <Card>{url}</Card>;
 }
 
 export function isJsxNodeNarrows(value: unknown) {
-  // @ts-expect-error
-  value.tag;
+  // @ts-expect-error: unknown has no tag before the check
+  void value.tag;
   if (isJsxNode(value)) {
     const tag: JSX.ElementType | undefined = value.tag;
     return tag;

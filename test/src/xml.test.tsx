@@ -1,7 +1,6 @@
 import { createElement, html, isJsxNode, jsxToStream, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { equal } from "./helpers/equal.js";
 import type { Renderable } from "./helpers/renderers.js";
 import { streamToChunks } from "./helpers/stream-to-chunks.js";
 
