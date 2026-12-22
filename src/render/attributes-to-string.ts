@@ -5,7 +5,8 @@ import { toText } from "../utils/to-text.js";
 import { escapeHTML } from "./escape-entities.js";
 
 /**
- * Renders the attributes of a tag. A promise value fails the render with a `TypeError`.
+ * Renders the attributes of a tag, each with a leading space, e.g. ` id="a" hidden=""`.
+ * A promise value fails the render with a `TypeError`.
  */
 export function attributesToString(props: Record<string, unknown>): string {
   let result = "";
@@ -18,10 +19,7 @@ export function attributesToString(props: Record<string, unknown>): string {
     if (!Object.prototype.hasOwnProperty.call(props, key) || !isAttribute(key)) {
       continue;
     }
-    const str = attributeToString(key, props[key]);
-    if (str !== "") {
-      result += result !== "" ? ` ${str}` : str;
-    }
+    result += attributeToString(key, props[key]);
   }
   return result;
 }
@@ -35,12 +33,13 @@ function isAttribute(key: string): boolean {
   return key !== "children" && key !== "key" && isValidAttributeName(key);
 }
 
+// Returns the attribute with a leading space, or an empty string if it renders nothing.
 function attributeToString(key: string, value: unknown): string {
   if (typeof value === "string") {
-    return `${key}="${escapeHTML(value)}"`;
+    return ` ${key}="${escapeHTML(value)}"`;
   }
   if (value === true) {
-    return `${key}=""`;
+    return ` ${key}=""`;
   }
   if (rendersNothing(value)) {
     return "";
@@ -57,7 +56,7 @@ function attributeToString(key: string, value: unknown): string {
       const json = JSON.stringify(value);
       // A `toJSON()` that returns `undefined` (or a function) gives no JSON, so render nothing
       // instead of `key="undefined"`.
-      return json === undefined ? "" : `${key}="${escapeHTML(json)}"`;
+      return json === undefined ? "" : ` ${key}="${escapeHTML(json)}"`;
     }
   }
   // Like children, only objects with their own string form (e.g. `Date`, `URL`) render it.
@@ -66,7 +65,7 @@ function attributeToString(key: string, value: unknown): string {
   // Others (e.g. a `Map`, a `Set` or a class instance without `toString`) render nothing
   // instead of `[object Map]`.
   const text = toText(value);
-  return text === undefined ? "" : `${key}="${escapeHTML(text)}"`;
+  return text === undefined ? "" : ` ${key}="${escapeHTML(text)}"`;
 }
 
 /**

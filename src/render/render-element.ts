@@ -155,8 +155,7 @@ function renderTagElement(
   if (!isValidTagName(tag)) {
     return;
   }
-  const attributes = attributesToString(props);
-  const start = attributes.length ? `<${tag} ${attributes}` : `<${tag}`;
+  const start = `<${tag}${attributesToString(props)}`;
   if (!children.length && VOID_TAGS.has(tag)) {
     writer.buffer += `${start}/>`;
     return;
