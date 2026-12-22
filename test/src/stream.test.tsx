@@ -198,6 +198,31 @@ test("an async iterable reached after the stream was cancelled leaves no unhandl
   assert.equal(unhandled, undefined);
 });
 
+test("a ReadableStream reached after the stream was cancelled is cancelled", async () => {
+  let cancelled = false;
+  // Like a proxy component whose fetch() is still loading when the client disconnects.
+  async function Proxy() {
+    await delay(10);
+    return new ReadableStream<string>({
+      pull(controller) {
+        controller.enqueue("x");
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+  }
+  const reader = jsxToStream(
+    <div>
+      <Proxy />
+    </div>,
+  ).getReader();
+  await reader.read();
+  await reader.cancel();
+  await delay(30);
+  assert.ok(cancelled, "source was not cancelled");
+});
+
 test("stream cancel doesn't leave an override promise unhandled", async () => {
   const Slow = () => delay(20, "slow");
   const context = {

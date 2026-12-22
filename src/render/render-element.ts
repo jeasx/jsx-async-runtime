@@ -265,7 +265,15 @@ async function renderAsyncIterable(
   iterable: AsyncIterable<JSX.Element>,
   writer: Writer,
 ): Promise<void> {
-  writer.flush();
+  try {
+    writer.flush();
+  } catch (error) {
+    // The stream reader cancelled before the first item (e.g. while the component that
+    // returned the iterable was loading), so stop the source like `for await` does on `break`,
+    // e.g. a `fetch()` body is cancelled instead of keeping its connection.
+    await iterable[Symbol.asyncIterator]().return?.();
+    throw error;
+  }
   for await (const item of iterable) {
     // Don't render or pull more items once the stream reader is gone.
     throwIfCancelled(writer);
