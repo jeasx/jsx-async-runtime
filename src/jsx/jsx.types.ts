@@ -353,7 +353,7 @@ declare global {
       "aria-owns"?: string;
       "aria-placeholder"?: string;
       "aria-posinset"?: number | string;
-      "aria-pressed"?: "mixed" | "false" | "true";
+      "aria-pressed"?: "false" | "mixed" | "true";
       "aria-readonly"?: "false" | "true";
       "aria-relevant"?:
         | "additions"
@@ -849,7 +849,7 @@ declare global {
       systemLanguage?: number | string;
       tabindex?: number | string;
       tableValues?: number | string;
-      target?: "_self" | "_parent" | "_top" | "_blank" | (string & {});
+      target?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
       targetX?: number | string;
       targetY?: number | string;
       "text-anchor"?: "start" | "middle" | "end" | "inherit";
@@ -952,7 +952,7 @@ declare global {
       // HTML
       a: {
         attributionsrc?: string;
-        download?: boolean | string;
+        download?: string | boolean;
         href?: string;
         hreflang?: string;
         media?: string;
@@ -1071,17 +1071,17 @@ declare global {
         popovertarget?: string;
         popovertargetaction?: "show" | "hide" | "toggle";
         type?: "submit" | "reset" | "button";
-        value?: string | number;
+        value?: number | string;
       } & HTMLAttributes;
       canvas: {
         height?: number | string;
         /** @deprecated */
-        "moz-opaque"?: boolean | string;
+        "moz-opaque"?: string | boolean;
         width?: number | string;
       } & HTMLAttributes;
       caption: {
         /** @deprecated */
-        align?: "left" | "right" | "center" | "justify";
+        align?: "left" | "center" | "right" | "justify";
       } & HTMLAttributes;
       /** @deprecated */
       center: HTMLAttributes;
@@ -1118,7 +1118,7 @@ declare global {
         width?: number | string;
       } & HTMLAttributes;
       data: {
-        value?: string | number;
+        value?: number | string;
       } & HTMLAttributes;
       datalist: HTMLAttributes;
       dd: HTMLAttributes;
@@ -1137,7 +1137,7 @@ declare global {
       /** @deprecated */
       dir: {
         /** @deprecated */
-        compact?: boolean | string;
+        compact?: string | boolean;
       } & HTMLAttributes;
       div: HTMLAttributes;
       dl: HTMLAttributes;
@@ -1291,7 +1291,7 @@ declare global {
         /** @deprecated */
         align?: "left" | "center" | "right" | "bottom" | "top";
         /** @deprecated */
-        border?: string | number;
+        border?: number | string;
         /** @deprecated */
         hspace?: number | string;
         /** @deprecated */
@@ -1306,7 +1306,7 @@ declare global {
         alt?: string | true;
         autocomplete?: "on" | "off" | (string & {});
         autocorrect?: "on" | "off";
-        capture?: boolean | "user" | "environment";
+        capture?: "user" | "environment" | boolean;
         checked?: "" | "checked" | boolean;
         dirname?: string;
         disabled?: "" | "disabled" | boolean;
@@ -1317,7 +1317,7 @@ declare global {
         formnovalidate?: "" | "formnovalidate" | boolean;
         formtarget?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
         height?: number | string;
-        incremental?: boolean | string;
+        incremental?: string | boolean;
         list?: string;
         max?: number | string;
         maxlength?: number | string;
@@ -1359,7 +1359,7 @@ declare global {
           | "time"
           | "url"
           | "week";
-        value?: string | number;
+        value?: number | string;
         webkitdirectory?: "" | "webkitdirectory" | boolean;
         width?: number | string;
       } & HTMLAttributes;
@@ -1373,14 +1373,14 @@ declare global {
       } & HTMLAttributes;
       legend: HTMLAttributes;
       li: {
-        value?: string | number;
+        value?: number | string;
         /** @deprecated */
         type?: string;
       } & HTMLAttributes;
       link: {
         as?: string;
         blocking?: "render" | "script" | "style";
-        crossorigin?: "anonymous" | "use-credentials" | "" | boolean;
+        crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         disabled?: "" | "disabled" | boolean;
         fetchpriority?: "high" | "low" | "auto";
         href?: string;
@@ -1418,7 +1418,7 @@ declare global {
         /** @deprecated */
         scrolldelay?: number | string;
         /** @deprecated */
-        truespeed?: boolean | string;
+        truespeed?: string | boolean;
         /** @deprecated */
         vspace?: number | string;
         /** @deprecated */
@@ -1472,7 +1472,7 @@ declare global {
         /** @deprecated */
         archive?: string;
         /** @deprecated */
-        border?: string | number;
+        border?: number | string;
         /** @deprecated */
         classid?: string;
         /** @deprecated */
@@ -1505,7 +1505,7 @@ declare global {
         disabled?: "" | "disabled" | boolean;
         label?: string;
         selected?: "" | "selected" | boolean;
-        value?: string | number;
+        value?: number | string;
       } & HTMLAttributes;
       output: {
         for?: string;
@@ -1539,7 +1539,7 @@ declare global {
       } & HTMLAttributes;
       progress: {
         max?: number | string;
-        value?: string | number;
+        value?: number | string;
       } & HTMLAttributes;
       q: {
         cite?: string;
@@ -1557,7 +1557,7 @@ declare global {
         async?: "" | "async" | boolean;
         attributionsrc?: string;
         blocking?: "render" | "script" | "style";
-        crossorigin?: "anonymous" | "use-credentials" | "" | boolean;
+        crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         defer?: "" | "defer" | boolean;
         fetchpriority?: "high" | "low" | "auto";
         integrity?: string;
@@ -1614,11 +1614,11 @@ declare global {
         /** @deprecated */
         bgcolor?: string;
         /** @deprecated */
-        border?: string | number;
+        border?: number | string;
         /** @deprecated */
-        cellpadding?: string | number;
+        cellpadding?: number | string;
         /** @deprecated */
-        cellspacing?: string | number;
+        cellspacing?: number | string;
         /** @deprecated */
         frame?: "void" | "above" | "below" | "hsides" | "lhs" | "rhs" | "vsides" | "box" | "border";
         /** @deprecated */
@@ -1626,7 +1626,7 @@ declare global {
         /** @deprecated */
         summary?: string;
         /** @deprecated */
-        width?: string | number;
+        width?: number | string;
       } & HTMLAttributes;
       tbody: {
         /** @deprecated */
@@ -1762,7 +1762,7 @@ declare global {
       u: HTMLAttributes;
       ul: {
         /** @deprecated */
-        compact?: boolean | string;
+        compact?: string | boolean;
         /** @deprecated */
         type?: string;
       } & HTMLAttributes;
