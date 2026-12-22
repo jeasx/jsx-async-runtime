@@ -23,7 +23,8 @@ export function jsxToString(
     const pending = renderElement.call(context, jsxElement, writer);
     return isPromise(pending) ? pending.then(() => writer.buffer) : writer.buffer;
   } catch (error) {
-    // A promise passed in may not have been awaited, so its rejection must not crash Node.
+    // The render may have failed before it got to the promises in `jsxElement` (e.g. when
+    // reading the context throws), so their rejections must not crash Node.
     handleRejection(jsxElement);
     // Report errors the same way, whether rendering was sync or async.
     return Promise.reject(error);

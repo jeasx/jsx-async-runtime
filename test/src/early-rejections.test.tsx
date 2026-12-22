@@ -334,3 +334,16 @@ test("promise in a cyclic object prop is handled without looping", () => {
     );
   }, "first");
 });
+
+test("promise in a nested array is handled when reading the context throws", async () => {
+  const context = {
+    get jsxToString(): never {
+      throw new Error("context");
+    },
+  };
+  await assert.rejects(async () => jsxToString.call(context, [[rejectAfter(5, "late")]]), {
+    message: "context",
+  });
+  // Give the late rejection the chance to crash the test, like the rejects helper does.
+  await delay(40);
+});
