@@ -338,6 +338,8 @@ const context = {
 const html = await jsxToString.call(context, <App />);
 ```
 
+Write the override as a method or a regular `function`, like above. An arrow function takes `this` from the surrounding code, where it is often `undefined`. Then `jsxToString.call(this, jsxElement)` loses the context without an error: nested elements render without the override (e.g. scripts are no longer dropped) and without your data. In an arrow function, pass the context by name instead, e.g. `jsxToString.call(context, jsxElement)`.
+
 **Returned strings are not escaped.** Text children reach the override unescaped, so returning one as is or changed (e.g. `return jsxElement.trim()`) renders user input as raw markup. Escape text yourself, or pass it on to the default rendering:
 
 ```jsx
