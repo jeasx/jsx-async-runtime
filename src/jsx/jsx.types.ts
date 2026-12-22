@@ -958,7 +958,7 @@ declare global {
         media?: string;
         ping?: string;
         referrerpolicy?: ReferrerPolicyAttributes;
-        rel?: RelAttributes | `${RelAttributes} ${RelAttributes}` | (string & {});
+        rel?: RelAttributes | (string & {});
         target?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
         type?: string;
         /** @deprecated */
@@ -985,7 +985,7 @@ declare global {
         media?: string;
         ping?: string;
         referrerpolicy?: ReferrerPolicyAttributes;
-        rel?: RelAttributes | `${RelAttributes} ${RelAttributes}` | (string & {});
+        rel?: RelAttributes | (string & {});
         shape?: "default" | "rect" | "circle" | "poly";
         target?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
         type?: string;
@@ -1181,7 +1181,7 @@ declare global {
         method?: "post" | "get" | "dialog";
         name?: string;
         novalidate?: "" | "novalidate" | boolean;
-        rel?: RelAttributes | `${RelAttributes} ${RelAttributes}` | (string & {});
+        rel?: RelAttributes | (string & {});
         target?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
       } & HTMLAttributes;
       /** @deprecated */
@@ -1390,7 +1390,7 @@ declare global {
         integrity?: string;
         media?: string;
         referrerpolicy?: ReferrerPolicyAttributes;
-        rel?: RelAttributes | `${RelAttributes} ${RelAttributes}` | (string & {});
+        rel?: RelAttributes | (string & {});
         sizes?: string;
         type?: string;
       } & HTMLAttributes;
