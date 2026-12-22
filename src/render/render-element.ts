@@ -303,7 +303,7 @@ function renderAwaitable(
  * See writeOverrideResult() for how its result is rendered.
  */
 function renderNested(this: any, jsxElement: JSX.Element, writer: Writer): void | Promise<void> {
-  const $jsxToString = this?.jsxToString;
+  const $jsxToString = this.jsxToString;
   // Only functions count, so a `jsxToString` value inherited from a polluted `Object.prototype`
   // (e.g. a string from a naive deep merge of a request body) can't break every render.
   // The runtime's own `jsxToString` (e.g. in `{ jsxToString, user }`) renders the same
