@@ -4,15 +4,28 @@
 
 ### Fixes
 
-- **Node.js streams with an encoding:** the README recommended passing `fs.createReadStream(path, "utf8")` as `Readable.toWeb(stream)`, which crashes Node when a chunk arrives while nothing reads the stream, e.g. while an earlier async component is still loading. If your code does this, change it to `Readable.toWeb(fs.createReadStream(path)).pipeThrough(new TextDecoderStream())`. The README is corrected.
-- **Promises that resolve to more promises:** when a promise passed as a child or prop resolves to an array or object with promises, e.g. `{loadIds().then((ids) => ids.map(loadItem))}`, and one of them rejects while an earlier component is still loading, Node no longer crashes with an unhandled rejection.
-- **Promises that arrive after a cancel:** when a client disconnects while a stream waits for the next item of an async iterable, and that item is an array of promises (e.g. from `yield ids.map(loadRow)`), a promise that rejects no longer crashes Node. A stream that arrives as an item after a cancel is cancelled now, too.
-- **Streams that arrive after a cancel, with an override:** the fix of 4.0.1 also works with a `this.jsxToString` override now, e.g. when the top-level component returns a `fetch()` body. Renders inside the override still run to the end.
-- **Arrays of promises with an override:** when a component returns an array of promises (e.g. `ids.map(loadItem)`) and a `this.jsxToString` override waits before passing it on, or drops it, a promise that rejects no longer crashes Node.
-- **TypeScript:** `crossorigin` is accepted without a value, e.g. `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />`, and with a condition, e.g. `crossorigin={isRemote}`. Components with a required `children` prop also type-check with `"jsx": "preserve"` and the classic runtime (`createElement`). TypeScript now checks children there like with `"react-jsx"`, so it may report wrong children that it missed before.
-- **TypeScript, event handlers:** newer events (e.g. `onpointerdown`, `onwheel`, `oncopy` or `onbeforetoggle`) and all events on SVG tags are typed as strings now, like `onclick` on HTML tags. TypeScript reports a function there, e.g. `<svg onclick={() => save()}>`, which it missed before although functions render nothing. Write the handler as a string, e.g. `onclick="save()"`.
-- **TypeScript, ARIA attributes on SVG tags:** `aria-*` attributes are checked on SVG tags now, like on HTML tags. TypeScript reports a boolean there, e.g. `<svg aria-hidden={true}>`, which it missed before although it renders `aria-hidden=""`, which browsers treat as not set. Write the value as a string, e.g. `aria-hidden="true"`.
-- **TypeScript, valid markup:** `sandbox`, `alt` and `preload` are accepted without a value, e.g. `<iframe src="/preview" sandbox />`, and `sandbox` also with a condition, e.g. `sandbox={isUntrusted}`. SVG presentation attributes with fixed values (e.g. `fill-rule`, `stroke-linecap` or `text-anchor`) accept `"inherit"`, `overflow` accepts `"clip"`, and `image-rendering` accepts `"smooth"`, `"crisp-edges"` and `"pixelated"`.
+Promises that reject early no longer crash Node in these cases:
+
+- Promises that a promise child or prop resolves to, e.g. `{loadIds().then((ids) => ids.map(loadItem))}`.
+- Promises in an array that arrives from an async iterable after the client disconnected, e.g. from `yield ids.map(loadRow)`.
+- Promises in an array returned by a component, when a `this.jsxToString` override waits before passing it on, or drops it.
+
+Streams:
+
+- A stream that arrives after a cancel is now also cancelled when it is an item of an async iterable, or when there is a `this.jsxToString` override.
+- The README recommended `Readable.toWeb(fs.createReadStream(path, "utf8"))`, which can crash Node. Use `Readable.toWeb(fs.createReadStream(path)).pipeThrough(new TextDecoderStream())` instead.
+
+TypeScript accepts more valid markup:
+
+- `crossorigin`, `sandbox`, `alt` and `preload` without a value, e.g. `<iframe src="/preview" sandbox />`. `crossorigin` and `sandbox` also take a condition, e.g. `crossorigin={isRemote}`.
+- `"inherit"` for SVG attributes with fixed values, e.g. `fill-rule`. Also `overflow="clip"`, and `"smooth"`, `"crisp-edges"` and `"pixelated"` for `image-rendering`.
+- Components with a required `children` prop, with `"jsx": "preserve"` and the classic runtime (`createElement`).
+
+TypeScript reports mistakes it missed before, so you may see new errors:
+
+- Functions as handlers of newer events (e.g. `onpointerdown`) and of all events on SVG tags. They render nothing, so write a string: `onclick="save()"`.
+- Booleans in `aria-*` attributes on SVG tags. Write a string: `aria-hidden="true"`.
+- Wrong children of components, with `"jsx": "preserve"` and the classic runtime.
 
 ## 4.0.1 - 2026-12-22
 
