@@ -211,8 +211,16 @@ declare global {
 
     interface EventHandlerAttributes {
       onabort?: string;
+      onanimationcancel?: string;
+      onanimationend?: string;
+      onanimationiteration?: string;
+      onanimationstart?: string;
       onautocomplete?: string;
       onautocompleteerror?: string;
+      onauxclick?: string;
+      onbeforeinput?: string;
+      onbeforematch?: string;
+      onbeforetoggle?: string;
       onblur?: string;
       oncancel?: string;
       oncanplay?: string;
@@ -220,8 +228,13 @@ declare global {
       onchange?: string;
       onclick?: string;
       onclose?: string;
+      oncommand?: string;
+      oncontextlost?: string;
       oncontextmenu?: string;
+      oncontextrestored?: string;
+      oncopy?: string;
       oncuechange?: string;
+      oncut?: string;
       ondblclick?: string;
       ondrag?: string;
       ondragend?: string;
@@ -235,6 +248,10 @@ declare global {
       onended?: string;
       onerror?: string;
       onfocus?: string;
+      onformdata?: string;
+      onfullscreenchange?: string;
+      onfullscreenerror?: string;
+      ongotpointercapture?: string;
       oninput?: string;
       oninvalid?: string;
       onkeydown?: string;
@@ -244,6 +261,7 @@ declare global {
       onloadeddata?: string;
       onloadedmetadata?: string;
       onloadstart?: string;
+      onlostpointercapture?: string;
       onmousedown?: string;
       onmouseenter?: string;
       onmouseleave?: string;
@@ -252,26 +270,50 @@ declare global {
       onmouseover?: string;
       onmouseup?: string;
       onmousewheel?: string;
+      onpaste?: string;
       onpause?: string;
       onplay?: string;
       onplaying?: string;
+      onpointercancel?: string;
+      onpointerdown?: string;
+      onpointerenter?: string;
+      onpointerleave?: string;
+      onpointermove?: string;
+      onpointerout?: string;
+      onpointerover?: string;
+      onpointerrawupdate?: string;
+      onpointerup?: string;
       onprogress?: string;
       onratechange?: string;
       onreset?: string;
       onresize?: string;
       onscroll?: string;
+      onscrollend?: string;
+      onsecuritypolicyviolation?: string;
       onseeked?: string;
       onseeking?: string;
       onselect?: string;
+      onselectionchange?: string;
+      onselectstart?: string;
       onshow?: string;
+      onslotchange?: string;
       onsort?: string;
       onstalled?: string;
       onsubmit?: string;
       onsuspend?: string;
       ontimeupdate?: string;
       ontoggle?: string;
+      ontouchcancel?: string;
+      ontouchend?: string;
+      ontouchmove?: string;
+      ontouchstart?: string;
+      ontransitioncancel?: string;
+      ontransitionend?: string;
+      ontransitionrun?: string;
+      ontransitionstart?: string;
       onvolumechange?: string;
       onwaiting?: string;
+      onwheel?: string;
     }
 
     interface AriaAttributes {
@@ -483,8 +525,12 @@ declare global {
       [key: string]: unknown; // Allow unknown attributes
     }
 
-    interface SVGAttributes {
+    interface SVGAttributes extends EventHandlerAttributes {
       [key: string]: unknown; // Allow unknown attributes
+      // Events of animations, e.g. `<animate>`.
+      onbegin?: string;
+      onend?: string;
+      onrepeat?: string;
       /**@deprecated */
       accelerate?: number | string;
       /**@deprecated */
@@ -977,11 +1023,18 @@ declare global {
         onlanguagechange?: string;
         onload?: string;
         onmessage?: string;
+        onmessageerror?: string;
         onoffline?: string;
         ononline?: string;
+        onpagehide?: string;
+        onpagereveal?: string;
+        onpageshow?: string;
+        onpageswap?: string;
         onpopstate?: string;
+        onrejectionhandled?: string;
         onresize?: string;
         onstorage?: string;
+        onunhandledrejection?: string;
         onunload?: string;
         /** @deprecated */
         rightmargin?: number | string;

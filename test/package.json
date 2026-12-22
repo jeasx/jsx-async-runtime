@@ -1,5 +1,6 @@
 {
   "name": "jsx-async-runtime-test",
+  "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc && tsc -p src/jsx-dev/tsconfig.json",

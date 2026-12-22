@@ -46,6 +46,22 @@ export function crossoriginNeedsNoValue() {
   <img src="a.png" crossorigin="yes" />;
 }
 
+export function eventHandlersTakeStringsOnly() {
+  <div onclick="a()" onpointerdown="a()" onwheel="a()" oncopy="a()" onbeforetoggle="a()" />;
+  <svg onclick="a()">
+    <animate onend="a()" />
+  </svg>;
+  <body onpageshow="a()" />;
+  // @ts-expect-error: a function renders nothing
+  <div onclick={() => {}} />;
+  // @ts-expect-error: a function renders nothing
+  <div onpointerdown={() => {}} />;
+  // @ts-expect-error: a function renders nothing
+  <svg onclick={() => {}} />;
+  // @ts-expect-error: a function renders nothing
+  <body onpageshow={() => {}} />;
+}
+
 export function childrenPropIsDeclared() {
   // Needed to type-check children with `"jsx": "preserve"` and the classic runtime. This project
   // is compiled with `"react-jsx"`, which doesn't read it, so only its declaration is checked.

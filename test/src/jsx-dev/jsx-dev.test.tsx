@@ -1,4 +1,4 @@
-// Compiled with `"jsx": "react-jsxdev"` (see tsconfig.jsxdev.json), so the JSX here calls jsxDEV.
+// Compiled with `"jsx": "react-jsxdev"` (see tsconfig.json in this folder), so the JSX here calls jsxDEV.
 // It must not import the main entry, not even through the helpers: the JSX types have to come
 // from `jsx-async-runtime/jsx-dev-runtime` alone, or a "Cannot find namespace 'JSX'" goes unnoticed.
 import { strict as assert } from "node:assert";

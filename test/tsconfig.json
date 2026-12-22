@@ -13,6 +13,6 @@
     "jsxImportSource": "jsx-async-runtime"
   },
   "include": ["src"],
-  // Compiled for the dev runtime by tsconfig.jsxdev.json.
+  // Compiled for the dev runtime by src/jsx-dev/tsconfig.json.
   "exclude": ["src/jsx-dev"]
 }

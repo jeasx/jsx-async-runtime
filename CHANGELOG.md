@@ -10,6 +10,7 @@
 - **Streams that arrive after a cancel, with an override:** the fix of 4.0.1 also works with a `this.jsxToString` override now, e.g. when the top-level component returns a `fetch()` body. Renders inside the override still run to the end.
 - **Arrays of promises with an override:** when a component returns an array of promises (e.g. `ids.map(loadItem)`) and a `this.jsxToString` override waits before passing it on, or drops it, a promise that rejects no longer crashes Node.
 - **TypeScript:** `crossorigin` is accepted without a value, e.g. `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />`, and with a condition, e.g. `crossorigin={isRemote}`. Components with a required `children` prop also type-check with `"jsx": "preserve"` and the classic runtime (`createElement`). TypeScript now checks children there like with `"react-jsx"`, so it may report wrong children that it missed before.
+- **TypeScript, event handlers:** newer events (e.g. `onpointerdown`, `onwheel`, `oncopy` or `onbeforetoggle`) and all events on SVG tags are typed as strings now, like `onclick` on HTML tags. TypeScript reports a function there, e.g. `<svg onclick={() => save()}>`, which it missed before although functions render nothing. Write the handler as a string, e.g. `onclick="save()"`.
 
 ## 4.0.1 - 2026-12-22
 
