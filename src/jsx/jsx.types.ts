@@ -551,7 +551,8 @@ declare global {
         | "mathematical"
         | "top"
         | "center"
-        | "bottom";
+        | "bottom"
+        | "inherit";
       /** @deprecated */
       alphabetic?: number | string;
       amplitude?: number | string;
@@ -583,8 +584,8 @@ declare global {
       "clip-rule"?: "nonzero" | "evenodd" | "inherit";
       clipPathUnits?: "userSpaceOnUse" | "objectBoundingBox";
       color?: number | "inherit" | (string & {});
-      "color-interpolation"?: "auto" | "sRGB" | "linearRGB";
-      "color-interpolation-filters"?: "auto" | "sRGB" | "linearRGB";
+      "color-interpolation"?: "auto" | "sRGB" | "linearRGB" | "inherit";
+      "color-interpolation-filters"?: "auto" | "sRGB" | "linearRGB" | "inherit";
       cursor?:
         | "auto"
         | "crosshair"
@@ -613,7 +614,7 @@ declare global {
       /** @deprecated */
       descent?: number | string;
       diffuseConstant?: number | string;
-      direction?: "ltr" | "rtl";
+      direction?: "ltr" | "rtl" | "inherit";
       display?: string;
       divisor?: number | string;
       "dominant-baseline"?:
@@ -625,7 +626,8 @@ declare global {
         | "central"
         | "mathematical"
         | "hanging"
-        | "text-top";
+        | "text-top"
+        | "inherit";
       dur?: number | "media" | "indefinite" | (string & {});
       dx?: number | string;
       dy?: number | string;
@@ -636,7 +638,7 @@ declare global {
       exponent?: number | string;
       fill?: string;
       "fill-opacity"?: number | string;
-      "fill-rule"?: "nonzero" | "evenodd";
+      "fill-rule"?: "nonzero" | "evenodd" | "inherit";
       filter?: string;
       filterUnits?: "userSpaceOnUse" | "objectBoundingBox";
       "flood-color"?: number | string;
@@ -646,7 +648,7 @@ declare global {
       "font-size"?: number | string;
       "font-size-adjust"?: number | string;
       "font-stretch"?: number | string;
-      "font-style"?: "normal" | "italic" | "oblique";
+      "font-style"?: "normal" | "italic" | "oblique" | "inherit";
       "font-variant"?: number | string;
       "font-weight"?: number | "normal" | "bold" | "bolder" | "lighter" | (string & {});
       fr?: number | string;
@@ -679,7 +681,14 @@ declare global {
       id?: string;
       /** @deprecated */
       ideographic?: number | string;
-      "image-rendering"?: "auto" | "optimizeSpeed" | "optimizeQuality";
+      "image-rendering"?:
+        | "auto"
+        | "optimizeSpeed"
+        | "optimizeQuality"
+        | "smooth"
+        | "crisp-edges"
+        | "pixelated"
+        | "inherit";
       in?:
         | "SourceGraphic"
         | "SourceAlpha"
@@ -697,7 +706,7 @@ declare global {
         | "StrokePaint"
         | (string & {});
       intercept?: number | string;
-      isolation?: "auto" | "isolate";
+      isolation?: "auto" | "isolate" | "inherit";
       /** @deprecated */
       k?: number | string;
       k1?: number | string;
@@ -745,7 +754,7 @@ declare global {
       /** @deprecated */
       orientation?: "h" | "v";
       origin?: "default";
-      overflow?: "visible" | "hidden" | "scroll" | "auto";
+      overflow?: "visible" | "hidden" | "scroll" | "auto" | "clip" | "inherit";
       "overline-position"?: number | string;
       "overline-thickness"?: number | string;
       "paint-order"?:
@@ -754,7 +763,8 @@ declare global {
         | "stroke"
         | "markers"
         | `${"fill" | "stroke" | "markers"} ${"fill" | "stroke" | "markers"}`
-        | `${"fill" | "stroke" | "markers"} ${"fill" | "stroke" | "markers"} ${"fill" | "stroke" | "markers"}`;
+        | `${"fill" | "stroke" | "markers"} ${"fill" | "stroke" | "markers"} ${"fill" | "stroke" | "markers"}`
+        | "inherit";
       /** @deprecated */
       "panose-1"?: number | string;
       path?: number | string;
@@ -774,7 +784,8 @@ declare global {
         | "fill"
         | "stroke"
         | "all"
-        | "none";
+        | "none"
+        | "inherit";
       points?: string;
       pointsAtX?: number | string;
       pointsAtY?: number | string;
@@ -800,7 +811,8 @@ declare global {
       ry?: number | "auto" | (string & {});
       scale?: number | string;
       seed?: number | string;
-      "shape-rendering"?: "auto" | "optimizeSpeed" | "crispEdges" | "geometricPrecision";
+      "shape-rendering"?:
+        "auto" | "optimizeSpeed" | "crispEdges" | "geometricPrecision" | "inherit";
       side?: "left" | "right";
       slope?: number | string;
       spacing?: "auto" | "exact";
@@ -827,8 +839,8 @@ declare global {
       "stroke-dashadjust"?: number | string;
       "stroke-dashcorner"?: number | string;
       "stroke-dashoffset"?: number | string;
-      "stroke-linecap"?: "butt" | "round" | "square";
-      "stroke-linejoin"?: "arcs" | "bevel" | "miter" | "miter-clip" | "round";
+      "stroke-linecap"?: "butt" | "round" | "square" | "inherit";
+      "stroke-linejoin"?: "arcs" | "bevel" | "miter" | "miter-clip" | "round" | "inherit";
       "stroke-miterlimit"?: number | string;
       "stroke-opacity"?: number | string;
       "stroke-width"?: number | string;
@@ -840,9 +852,10 @@ declare global {
       target?: "_self" | "_parent" | "_top" | "_blank" | (string & {});
       targetX?: number | string;
       targetY?: number | string;
-      "text-anchor"?: "start" | "middle" | "end";
+      "text-anchor"?: "start" | "middle" | "end" | "inherit";
       "text-decoration"?: number | string;
-      "text-rendering"?: "auto" | "optimizeSpeed" | "optimizeLegibility" | "geometricPrecision";
+      "text-rendering"?:
+        "auto" | "optimizeSpeed" | "optimizeLegibility" | "geometricPrecision" | "inherit";
       textLength?: number | string;
       to?: number | string;
       transform?: string;
@@ -871,7 +884,12 @@ declare global {
       "v-mathematical"?: number | string;
       values?: string;
       "vector-effect"?:
-        "none" | "non-scaling-stroke" | "non-scaling-size" | "non-rotation" | "fixed-position";
+        | "none"
+        | "non-scaling-stroke"
+        | "non-scaling-size"
+        | "non-rotation"
+        | "fixed-position"
+        | "inherit";
       /** @deprecated */
       version?: string;
       /** @deprecated */
@@ -881,12 +899,12 @@ declare global {
       /** @deprecated */
       "vert-origin-y"?: number | string;
       viewBox?: string;
-      visibility?: "visible" | "hidden" | "collapse";
+      visibility?: "visible" | "hidden" | "collapse" | "inherit";
       width?: number | string;
       /** @deprecated */
       widths?: number | string;
       "word-spacing"?: number | "normal" | (string & {});
-      "writing-mode"?: "horizontal-tb" | "vertical-rl" | "vertical-lr";
+      "writing-mode"?: "horizontal-tb" | "vertical-rl" | "vertical-lr" | "inherit";
       x?: number | string;
       /** @deprecated */
       "x-height"?: number | string;
@@ -959,7 +977,7 @@ declare global {
       acronym: HTMLAttributes;
       address: HTMLAttributes;
       area: {
-        alt?: string;
+        alt?: string | true;
         coords?: string;
         download?: string | boolean;
         href?: string;
@@ -982,7 +1000,7 @@ declare global {
         disableremoteplayback?: "" | "disableremoteplayback" | boolean;
         loop?: "" | "loop" | boolean;
         muted?: "" | "muted" | boolean;
-        preload?: "" | "auto" | "none" | "metadata";
+        preload?: "" | "none" | "metadata" | "auto" | true;
         src?: string;
       } & HTMLAttributes;
       b: HTMLAttributes;
@@ -1236,7 +1254,7 @@ declare global {
         loading?: "eager" | "lazy";
         name?: string;
         referrerpolicy?: ReferrerPolicyAttributes;
-        sandbox?: string;
+        sandbox?: string | boolean;
         src?: string;
         srcdoc?: string;
         width?: number | string;
@@ -1254,7 +1272,7 @@ declare global {
         scrolling?: "yes" | "no" | "auto";
       } & HTMLAttributes;
       img: {
-        alt?: string;
+        alt?: string | true;
         attributionsrc?: string;
         crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         decoding?: "sync" | "async" | "auto";
@@ -1285,7 +1303,7 @@ declare global {
       } & HTMLAttributes;
       input: {
         accept?: string;
-        alt?: string;
+        alt?: string | true;
         autocomplete?: "on" | "off" | (string & {});
         autocorrect?: "on" | "off";
         capture?: boolean | "user" | "environment";
@@ -1761,7 +1779,7 @@ declare global {
         muted?: "" | "muted" | boolean;
         playsinline?: "" | "playsinline" | boolean;
         poster?: string;
-        preload?: "" | "none" | "metadata" | "auto";
+        preload?: "" | "none" | "metadata" | "auto" | true;
         src?: string;
         width?: number | string;
       } & HTMLAttributes;

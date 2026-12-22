@@ -46,6 +46,50 @@ export function crossoriginNeedsNoValue() {
   <img src="a.png" crossorigin="yes" />;
 }
 
+export function attributesWithAnEmptyDefaultNeedNoValue() {
+  <iframe src="a.html" sandbox />;
+  <img src="a.png" alt />;
+  <video src="a.mp4" preload />;
+  <audio src="a.mp3" preload />;
+  // `false` leaves the attribute out, so a condition works.
+  const isUntrusted = Boolean(process.env.UNTRUSTED);
+  <iframe src="a.html" sandbox={isUntrusted} />;
+  // @ts-expect-error: leaves `alt` out, so screen readers may read the file name
+  <img src="a.png" alt={false} />;
+  // @ts-expect-error: leaves `preload` out instead of turning it off, which `"none"` does
+  <video src="a.mp4" preload={false} />;
+}
+
+export function svgPresentationAttributesTakeInherit() {
+  <svg direction="inherit" overflow="inherit" visibility="inherit" isolation="inherit">
+    <path
+      fill-rule="inherit"
+      clip-rule="inherit"
+      stroke-linecap="inherit"
+      stroke-linejoin="inherit"
+      paint-order="inherit"
+      pointer-events="inherit"
+      shape-rendering="inherit"
+      vector-effect="inherit"
+      color-interpolation="inherit"
+      color-interpolation-filters="inherit"
+    />
+    <text
+      alignment-baseline="inherit"
+      dominant-baseline="inherit"
+      font-style="inherit"
+      text-anchor="inherit"
+      text-rendering="inherit"
+      writing-mode="inherit"
+    />
+    <image image-rendering="inherit" />
+  </svg>;
+  <svg overflow="clip" />;
+  <image image-rendering="pixelated" />;
+  // @ts-expect-error: not a valid value
+  <path fill-rule="odd" />;
+}
+
 export function eventHandlersTakeStringsOnly() {
   <div onclick="a()" onpointerdown="a()" onwheel="a()" oncopy="a()" onbeforetoggle="a()" />;
   <svg onclick="a()">
