@@ -98,6 +98,11 @@ export function deprecatedAlignmentTakesItsHtmlValues() {
   <iframe src="a.html" align="top" />;
   <iframe src="a.html" align="middle" />;
   <iframe src="a.html" align="bottom" />;
+  <td align="char" char="." />;
+}
+
+export function metaContentTakesNumbers() {
+  <meta property="og:image:width" content={1200} />;
 }
 
 export function svgAttributesTakeTheirValidValues() {
@@ -105,6 +110,8 @@ export function svgAttributesTakeTheirValidValues() {
   <text dominant-baseline="text-before-edge" />;
   <text dominant-baseline="text-after-edge" />;
   <animate begin={0} dur={1} end={1} />;
+  <feColorMatrix type="saturate" values={0} />;
+  <text writing-mode="tb" />;
   // @ts-expect-error: not a valid value
   <g pointer-events="on" />;
 }
@@ -153,6 +160,12 @@ export function eventHandlersTakeStringsOnly() {
   <svg onclick={() => {}} />;
   // @ts-expect-error: a function renders nothing
   <body onpageshow={() => {}} />;
+  // @ts-expect-error: a function renders nothing
+  <body ongamepadconnected={() => {}} />;
+  // @ts-expect-error: a function renders nothing
+  <audio onencrypted={() => {}} />;
+  // @ts-expect-error: a function renders nothing
+  <video onenterpictureinpicture={() => {}} />;
 }
 
 export function ariaAttributesTakeStringsNotBooleans() {
@@ -187,6 +200,49 @@ export function childrenDontTakeObjectsWithoutConversion() {
   <Card>{String(url)}</Card>;
   // @ts-expect-error: a URL isn't a valid child
   <Card>{url}</Card>;
+}
+
+export function promisesOfElementsAreChildren() {
+  const load = async (id: number): Promise<JSX.Element> => <li>{id}</li>;
+  const List = ({ children }: { children?: JSX.Children }) => <ul>{children}</ul>;
+  const Rows = () => [1, 2].map(load);
+  async function* Stream() {
+    yield load(1);
+  }
+  <List>{load(1)}</List>;
+  <List>{[1, 2].map(load)}</List>;
+  <List>
+    <li />
+    {[[load(1)]]}
+  </List>;
+  <Rows />;
+  <Stream />;
+  createElement("ul", null, load(1), [load(2)]);
+  jsxToString([load(1)]);
+}
+
+export function awaitingElementsAndChildrenTypeChecks(
+  element: JSX.Element,
+  children: JSX.Children,
+) {
+  // Fails with TS1062 when a type is a promise of itself.
+  return async () => [await element, await children];
+}
+
+export function childrenDontTakeBytes(response: Response) {
+  const Card = ({ children }: { children?: JSX.Children }) => <div>{children}</div>;
+  const Bytes = () => response.body;
+  const Text = () => response.body!.pipeThrough(new TextDecoderStream());
+  <Text />;
+  <Card>{[new Set(["a"]), new Map([["a", 1]]), [1].values().map((id) => <i>{id}</i>)]}</Card>;
+  // @ts-expect-error: bytes fail the render
+  <Card>{Buffer.from("a")}</Card>;
+  // @ts-expect-error: bytes fail the render
+  createElement("p", null, new Uint8Array(1));
+  // @ts-expect-error: a stream of bytes fails the render
+  <Card>{response.body}</Card>;
+  // @ts-expect-error: a stream of bytes fails the render
+  <Bytes />;
 }
 
 export function isJsxNodeNarrows(value: unknown) {

@@ -39,28 +39,24 @@ export type Html = {
 declare global {
   namespace JSX {
     // Async iterables, e.g. an async generator component or a `ReadableStream`.
-    type AsyncIterableElement = AsyncIterable<Element>;
+    type AsyncIterableElement = AsyncIterable<Children>;
     // Any thenable is awaited, not just a native `Promise`, e.g. a promise from another library.
     type AsyncElement = PromiseLike<SyncElement | AsyncIterableElement> | AsyncIterableElement;
+    // Arrays and other iterables, e.g. a `Set` or a generator. Bytes (e.g. a `Buffer`) are iterable
+    // too, but fail the render, so they are excluded by a property that only they have.
+    type IterableElement = Iterable<Children> & { BYTES_PER_ELEMENT?: never };
     type SyncElement =
-      | ElementNode
-      | Html
-      | null
-      | undefined
-      | boolean
-      | string
-      | number
-      | bigint
-      | Iterable<Element>;
+      ElementNode | Html | null | undefined | boolean | string | number | bigint | IterableElement;
     type Element = SyncElement | AsyncElement;
-    // What a component's `children` prop can hold: the same as `Element`, which already includes
-    // (nested) arrays as iterables. Kept for typing props, e.g. `{ children?: JSX.Children }`.
-    type Children = Element;
+    // What a component's `children` prop can hold, e.g. `{ children?: JSX.Children }`, and what
+    // (nested) arrays and other iterables can contain. Unlike `Element`, it includes a promise of
+    // any element, e.g. from `async function load(): Promise<JSX.Element>`, which `Element` can't
+    // express without referring to itself.
+    type Children = Element | PromiseLike<Element>;
 
     // Valid tags: element names and components (TypeScript 5.1+). A component may return
-    // a promise of any element, so `async function Page(): Promise<JSX.Element>` type-checks,
-    // which `JSX.Element` alone can't express without referring to itself.
-    type ElementType = string | ((props: any) => Element | PromiseLike<Element>);
+    // whatever can be a child, so `async function Page(): Promise<JSX.Element>` type-checks.
+    type ElementType = string | ((props: any) => Children);
 
     // Attributes allowed on every element and component. `key` is accepted
     // (e.g. when mapping lists), but never rendered as an attribute.
@@ -885,7 +881,7 @@ declare global {
       "v-ideographic"?: number | string;
       /** @deprecated */
       "v-mathematical"?: number | string;
-      values?: string;
+      values?: number | string;
       "vector-effect"?:
         | "none"
         | "non-scaling-stroke"
@@ -907,7 +903,18 @@ declare global {
       /** @deprecated */
       widths?: number | string;
       "word-spacing"?: number | "normal" | (string & {});
-      "writing-mode"?: "horizontal-tb" | "vertical-rl" | "vertical-lr" | "inherit";
+      "writing-mode"?:
+        | "horizontal-tb"
+        | "vertical-rl"
+        | "vertical-lr"
+        // Values of SVG 1.1, which browsers still support.
+        | "lr"
+        | "lr-tb"
+        | "rl"
+        | "rl-tb"
+        | "tb"
+        | "tb-rl"
+        | "inherit";
       x?: number | string;
       /** @deprecated */
       "x-height"?: number | string;
@@ -1004,6 +1011,8 @@ declare global {
         disableremoteplayback?: "" | "disableremoteplayback" | boolean;
         loop?: "" | "loop" | boolean;
         muted?: "" | "muted" | boolean;
+        onencrypted?: string;
+        onwaitingforkey?: string;
         preload?: "" | "none" | "metadata" | "auto" | true;
         src?: string;
       } & HTMLAttributes;
@@ -1035,6 +1044,8 @@ declare global {
         onafterprint?: string;
         onbeforeprint?: string;
         onbeforeunload?: string;
+        ongamepadconnected?: string;
+        ongamepaddisconnected?: string;
         onhashchange?: string;
         onlanguagechange?: string;
         onmessage?: string;
@@ -1094,7 +1105,7 @@ declare global {
       col: {
         span?: number | string;
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "char";
         /** @deprecated */
         bgcolor?: string;
         /** @deprecated */
@@ -1109,7 +1120,7 @@ declare global {
       colgroup: {
         span?: number | string;
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "char";
         /** @deprecated */
         bgcolor?: string;
         /** @deprecated */
@@ -1431,7 +1442,7 @@ declare global {
       menu: HTMLAttributes;
       meta: {
         charset?: string;
-        content?: string;
+        content?: number | string;
         "http-equiv"?:
           | "content-security-policy"
           | "content-type"
@@ -1634,7 +1645,7 @@ declare global {
       } & HTMLAttributes;
       tbody: {
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "char";
         /** @deprecated */
         bgcolor?: string;
         /** @deprecated */
@@ -1651,7 +1662,7 @@ declare global {
         /** @deprecated */
         abbr?: string;
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "char";
         /** @deprecated */
         axis?: string;
         /** @deprecated */
@@ -1693,7 +1704,7 @@ declare global {
       } & HTMLAttributes;
       tfoot: {
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "char";
         /** @deprecated */
         bgcolor?: string;
         /** @deprecated */
@@ -1710,7 +1721,7 @@ declare global {
         rowspan?: number | string;
         scope?: string;
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "char";
         /** @deprecated */
         axis?: string;
         /** @deprecated */
@@ -1728,7 +1739,7 @@ declare global {
       } & HTMLAttributes;
       thead: {
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "char";
         /** @deprecated */
         bgcolor?: string;
         /** @deprecated */
@@ -1744,7 +1755,7 @@ declare global {
       title: HTMLAttributes;
       tr: {
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "char";
         /** @deprecated */
         bgcolor?: string;
         /** @deprecated */
@@ -1781,6 +1792,10 @@ declare global {
         height?: number | string;
         loop?: "" | "loop" | boolean;
         muted?: "" | "muted" | boolean;
+        onencrypted?: string;
+        onenterpictureinpicture?: string;
+        onleavepictureinpicture?: string;
+        onwaitingforkey?: string;
         playsinline?: "" | "playsinline" | boolean;
         poster?: string;
         preload?: "" | "none" | "metadata" | "auto" | true;
