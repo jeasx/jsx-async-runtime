@@ -1,4 +1,4 @@
-import { createElement, jsxToString } from "jsx-async-runtime";
+import { createElement, jsxToStream, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import Timeout from "./components/Timeout.js";
@@ -7,6 +7,7 @@ import { equal } from "./helpers/equal.js";
 import { renderers } from "./helpers/renderers.js";
 import { rejectAfter } from "./helpers/reject-after.js";
 import { rejects } from "./helpers/rejects.js";
+import { streamToChunks } from "./helpers/stream-to-chunks.js";
 
 // Promises start before rendering reaches them and may reject in the meantime. That must not
 // crash Node with an unhandled rejection: the render rejects with the first error it reaches.
@@ -344,6 +345,10 @@ test("promise in a nested array is handled when reading the context throws", asy
   await assert.rejects(async () => jsxToString.call(context, [[rejectAfter(5, "late")]]), {
     message: "context",
   });
+  await assert.rejects(
+    async () => streamToChunks(jsxToStream.call(context, [[rejectAfter(5, "late")]])),
+    { message: "context" },
+  );
   // Give the late rejection the chance to crash the test, like the rejects helper does.
   await delay(40);
 });

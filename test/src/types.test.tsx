@@ -101,6 +101,15 @@ export function deprecatedAlignmentTakesItsHtmlValues() {
   <td align="char" char="." />;
 }
 
+export function formMethodsTakeUppercase() {
+  <form method="POST" />;
+  <form method="GET" />;
+  <button formmethod="POST" />;
+  <input type="submit" formmethod="POST" />;
+  // @ts-expect-error: not a valid value, forms only support GET and POST
+  <form method="PUT" />;
+}
+
 export function metaContentTakesNumbers() {
   <meta property="og:image:width" content={1200} />;
 }
@@ -219,6 +228,20 @@ export function promisesOfElementsAreChildren() {
   <Stream />;
   createElement("ul", null, load(1), [load(2)]);
   jsxToString([load(1)]);
+}
+
+export function componentsReturnChildrenOrPromisesOfThem() {
+  type Props = { children?: JSX.Children };
+  const Sync = ({ children }: Props): JSX.Children => children;
+  const Async = async ({ children }: Props): Promise<JSX.Children> => children;
+  const AsyncElement = async ({ children }: Props): Promise<JSX.Element> => children;
+  const AsyncUrl = async () => new URL("https://example.com/");
+  <Sync>a</Sync>;
+  <Async>a</Async>;
+  <AsyncElement>a</AsyncElement>;
+  createElement(Async, null, "a");
+  // @ts-expect-error: a URL isn't a valid child
+  <AsyncUrl />;
 }
 
 export function awaitingElementsAndChildrenTypeChecks(

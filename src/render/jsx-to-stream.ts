@@ -1,3 +1,4 @@
+import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
 import { cancelWriter, createStreamWriter, type Writer } from "../utils/writer.js";
 import { renderElement } from "./render-element.js";
@@ -45,6 +46,8 @@ export function jsxToStream(
           done();
         }
       } catch (error) {
+        // Rejections of promises the render never got to must not crash Node, see jsxToString().
+        handleRejection(jsxElement);
         fail(error);
       }
     },

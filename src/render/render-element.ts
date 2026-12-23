@@ -195,7 +195,8 @@ function renderComponent(
 ): void | Promise<void> {
   // Don't call more components once the stream reader is gone.
   throwIfCancelled(writer);
-  return renderAwaitable.call(this, component.call(this, props), writer);
+  // The cast drops a promise of a promise, which only exists in types: awaiting resolves both.
+  return renderAwaitable.call(this, component.call(this, props) as JSX.Children, writer);
 }
 
 /**

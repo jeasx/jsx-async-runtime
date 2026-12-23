@@ -55,8 +55,9 @@ declare global {
     type Children = Element | PromiseLike<Element>;
 
     // Valid tags: element names and components (TypeScript 5.1+). A component may return
-    // whatever can be a child, so `async function Page(): Promise<JSX.Element>` type-checks.
-    type ElementType = string | ((props: any) => Children);
+    // whatever can be a child or a promise of it, so `async function Page(): Promise<JSX.Element>`
+    // and `Promise<JSX.Children>` type-check.
+    type ElementType = string | ((props: any) => Children | PromiseLike<Children>);
 
     // Attributes allowed on every element and component. `key` is accepted
     // (e.g. when mapping lists), but never rendered as an attribute.
@@ -1079,7 +1080,7 @@ declare global {
         form?: string;
         formaction?: string;
         formenctype?: "application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain";
-        formmethod?: "post" | "get" | "dialog";
+        formmethod?: "post" | "get" | "dialog" | "POST" | "GET";
         formnovalidate?: "" | "formnovalidate" | boolean;
         formtarget?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
         name?: string;
@@ -1193,7 +1194,7 @@ declare global {
         action?: string;
         autocomplete?: "on" | "off" | (string & {});
         enctype?: "application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain";
-        method?: "post" | "get" | "dialog";
+        method?: "post" | "get" | "dialog" | "POST" | "GET";
         name?: string;
         novalidate?: "" | "novalidate" | boolean;
         rel?: RelAttributes | (string & {});
@@ -1328,7 +1329,7 @@ declare global {
         form?: string;
         formaction?: string;
         formenctype?: "application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain";
-        formmethod?: "post" | "get" | "dialog";
+        formmethod?: "post" | "get" | "dialog" | "POST" | "GET";
         formnovalidate?: "" | "formnovalidate" | boolean;
         formtarget?: "_self" | "_blank" | "_parent" | "_top" | (string & {});
         height?: number | string;
