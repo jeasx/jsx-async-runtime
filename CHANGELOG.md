@@ -19,7 +19,6 @@ TypeScript accepts more valid markup:
 
 - `crossorigin`, `sandbox`, `alt` and `preload` without a value, e.g. `<iframe src="/preview" sandbox />`. `crossorigin` and `sandbox` also take a condition, e.g. `crossorigin={isRemote}`.
 - `"inherit"` for SVG attributes with fixed values, e.g. `fill-rule`. Also `overflow="clip"`, and `"smooth"`, `"crisp-edges"` and `"pixelated"` for `image-rendering`.
-- Components with a required `children` prop, with `"jsx": "preserve"` and the classic runtime (`createElement`).
 
 TypeScript reports mistakes it missed before, so you may see new errors:
 
