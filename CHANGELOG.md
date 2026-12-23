@@ -24,14 +24,14 @@ TypeScript accepts more valid markup:
 - `"POST"` and `"GET"` in uppercase for `method` and `formmethod`, e.g. `<form method="POST">`.
 - `<Fragment>` with children or a `key`, e.g. `<Fragment key={id}>…</Fragment>`.
 - `undefined` as an attribute value with `exactOptionalPropertyTypes`, e.g. `<div id={maybeId} />`.
-- More valid values: `pointer-events="auto"`, `"text-before-edge"` and `"text-after-edge"` for `dominant-baseline`, the SVG 1.1 values of `writing-mode` (e.g. `"tb"`), numbers for `begin`, `values` and the `content` of `<meta>`, and the deprecated `<br clear="all">` and `align` values of `<caption>`, `<img>`, `<iframe>` and table cells, rows and columns, e.g. `<img align="middle">` or `<td align="char">`.
+- More valid values: `pointer-events="auto"`, `"text-before-edge"` and `"text-after-edge"` for `dominant-baseline`, the SVG 1.1 values of `writing-mode` (e.g. `"tb"`), numbers for `begin`, `values`, the `content` of `<meta>` and the `value` of `<param>`, and the deprecated `<br clear="all">` and `align` values of `<caption>`, `<img>`, `<iframe>` and table cells, rows and columns, e.g. `<img align="middle">` or `<td align="char">`.
 
 TypeScript reports mistakes it missed before, so you may see new errors:
 
 - Functions as handlers of newer events (e.g. `onpointerdown`), of media and gamepad events (e.g. `onencrypted` on `<video>`) and of all events on SVG tags. They render nothing, so write a string: `onclick="save()"`.
 - Booleans in `aria-*` attributes on SVG tags. Write a string: `aria-hidden="true"`.
 - Bytes as children of components and `createElement()`, or returned by a component, e.g. a `Buffer` or an undecoded `response.body`. They fail the render, so decode them first: `response.body.pipeThrough(new TextDecoderStream())`.
-- Components annotated with `: JSX.Element` that return `children` typed as `JSX.Children`, which can be a promise of an element now. Return `<>{children}</>` or annotate the component with `: JSX.Children` (`: Promise<JSX.Children>` if it is async).
+- Components annotated with `: JSX.Element` that return `children` typed as `JSX.Children`, which can be a promise of an element now. Return `<>{children}</>` or annotate the component with `: JSX.Children`. Async components can keep `: Promise<JSX.Element>`.
 - Wrong children of components, with `"jsx": "preserve"` and the classic runtime.
 - `blocking="script"` and `blocking="style"`. HTML only defines `blocking="render"`.
 

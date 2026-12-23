@@ -114,6 +114,10 @@ export function metaContentTakesNumbers() {
   <meta property="og:image:width" content={1200} />;
 }
 
+export function paramValueTakesNumbers() {
+  <param name="width" value={1200} />;
+}
+
 export function svgAttributesTakeTheirValidValues() {
   <g pointer-events="auto" />;
   <text dominant-baseline="text-before-edge" />;

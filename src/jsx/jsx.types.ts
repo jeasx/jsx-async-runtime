@@ -1534,7 +1534,7 @@ declare global {
         /** @deprecated */
         name?: string;
         /** @deprecated */
-        value?: string;
+        value?: number | string;
         /** @deprecated */
         type?: string;
         /** @deprecated */
