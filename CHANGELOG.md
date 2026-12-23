@@ -4,36 +4,27 @@
 
 ### Fixes
 
-Promises that reject early no longer crash Node in these cases:
-
-- Promises that a promise child or prop resolves to, e.g. `{loadIds().then((ids) => ids.map(loadItem))}`.
-- Promises in an array that arrives from an async iterable after the client disconnected, e.g. from `yield ids.map(loadRow)`.
-- Promises in an array returned by a component, when a `this.jsxToString` override waits before passing it on, or drops it.
-- Promises in nested arrays passed to `jsxToStream()`, when reading `this.jsxToString` throws.
-
-Streams:
-
-- A stream that arrives after a cancel is now also cancelled when it is an item of an async iterable, or when there is a `this.jsxToString` override.
+- Promises that reject early no longer crash Node when another promise resolves to them (e.g. `{loadIds().then((ids) => ids.map(loadItem))}`), after the client disconnected, or with a `this.jsxToString` override.
+- Streams that arrive after the client disconnected are now also cancelled inside async iterables and with a `this.jsxToString` override.
 - The README recommended `Readable.toWeb(fs.createReadStream(path, "utf8"))`, which can crash Node. Use `Readable.toWeb(fs.createReadStream(path)).pipeThrough(new TextDecoderStream())` instead.
 
-TypeScript accepts more valid markup:
+### TypeScript
 
-- `Promise<JSX.Element>` as a child of components and `createElement()`, and in arrays and other iterables, e.g. `<List>{ids.map(loadRow)}</List>` with `async function loadRow(id: number): Promise<JSX.Element>`.
-- `crossorigin`, `sandbox`, `alt` and `preload` without a value, e.g. `<iframe src="/preview" sandbox />`. `crossorigin` and `sandbox` also take a condition, e.g. `crossorigin={isRemote}`.
-- `"inherit"` for SVG attributes with fixed values, e.g. `fill-rule`. Also `overflow="clip"`, and `"smooth"`, `"crisp-edges"` and `"pixelated"` for `image-rendering`.
-- `"POST"` and `"GET"` in uppercase for `method` and `formmethod`, e.g. `<form method="POST">`.
-- `<Fragment>` with children or a `key`, e.g. `<Fragment key={id}>…</Fragment>`.
-- `undefined` as an attribute value with `exactOptionalPropertyTypes`, e.g. `<div id={maybeId} />`.
-- More valid values: `pointer-events="auto"`, `"text-before-edge"` and `"text-after-edge"` for `dominant-baseline`, the SVG 1.1 values of `writing-mode` (e.g. `"tb"`), numbers for `begin`, `values`, the `content` of `<meta>` and the `value` of `<param>`, and the deprecated `<br clear="all">` and `align` values of `<caption>`, `<img>`, `<iframe>` and table cells, rows and columns, e.g. `<img align="middle">` or `<td align="char">`.
+Now accepted:
 
-TypeScript reports mistakes it missed before, so you may see new errors:
+- `Promise<JSX.Element>` as a child, also in arrays, e.g. `<List>{ids.map(loadRow)}</List>`.
+- `<Fragment>` with children or a `key`.
+- `undefined` as an attribute value with `exactOptionalPropertyTypes`.
+- More valid attribute values, e.g. `<iframe sandbox />`, `crossorigin={isRemote}`, `<form method="POST">` and `fill-rule="inherit"`.
 
-- Functions as handlers of newer events (e.g. `onpointerdown`), of media and gamepad events (e.g. `onencrypted` on `<video>`) and of all events on SVG tags. They render nothing, so write a string: `onclick="save()"`.
+New errors for mistakes that were missed before:
+
+- Functions as event handlers on SVG tags and for newer events. Write a string: `onclick="save()"`.
 - Booleans in `aria-*` attributes on SVG tags. Write a string: `aria-hidden="true"`.
-- Bytes as children of components and `createElement()`, or returned by a component, e.g. a `Buffer` or an undecoded `response.body`. They fail the render, so decode them first: `response.body.pipeThrough(new TextDecoderStream())`.
-- Components annotated with `: JSX.Element` that return `children` typed as `JSX.Children`, which can be a promise of an element now. Return `<>{children}</>` or annotate the component with `: JSX.Children`. Async components can keep `: Promise<JSX.Element>`.
+- Bytes as children, e.g. a `Buffer` or `response.body`. Decode them first: `response.body.pipeThrough(new TextDecoderStream())`.
+- Sync components annotated with `: JSX.Element` that return `children` typed as `JSX.Children`. Annotate them with `: JSX.Children`.
 - Wrong children of components, with `"jsx": "preserve"` and the classic runtime.
-- `blocking="script"` and `blocking="style"`. HTML only defines `blocking="render"`.
+- `blocking="script"` and `blocking="style"`. Only `blocking="render"` is valid.
 
 ## 4.0.1 - 2026-12-22
 
