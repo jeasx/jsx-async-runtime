@@ -1,4 +1,4 @@
-import { createElement, html, isJsxNode, jsxToString } from "jsx-async-runtime";
+import { createElement, Fragment, html, isJsxNode, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
 
@@ -58,6 +58,55 @@ export function attributesWithAnEmptyDefaultNeedNoValue() {
   <img src="a.png" alt={false} />;
   // @ts-expect-error: leaves `preload` out instead of turning it off, which `"none"` does
   <video src="a.mp4" preload={false} />;
+}
+
+export function attributesTakeUndefined(text: string | undefined, isOn: boolean | undefined) {
+  // Only checked with `exactOptionalPropertyTypes`, see tsconfig.json.
+  const Item = () => <li />;
+  <div id={text} aria-label={text} hidden={isOn} />;
+  <svg width={text} />;
+  <Item key={text} />;
+}
+
+export function fragmentsTakeChildrenAndKey() {
+  <Fragment key="a">
+    <b />
+    text
+  </Fragment>;
+  <Fragment />;
+  // @ts-expect-error: a fragment has no attributes
+  <Fragment class="a" />;
+}
+
+export function blockingTakesRenderOnly() {
+  <link rel="stylesheet" href="a.css" blocking="render" />;
+  <script src="a.js" blocking="render" />;
+  <style blocking="render" />;
+  // @ts-expect-error: not a valid value
+  <link rel="stylesheet" href="a.css" blocking="style" />;
+  // @ts-expect-error: not a valid value
+  <script src="a.js" blocking="script" />;
+  // @ts-expect-error: not a valid value
+  <style blocking="style" />;
+}
+
+export function deprecatedAlignmentTakesItsHtmlValues() {
+  <br clear="all" />;
+  <caption align="top" />;
+  <caption align="bottom" />;
+  <img src="a.png" align="middle" />;
+  <iframe src="a.html" align="top" />;
+  <iframe src="a.html" align="middle" />;
+  <iframe src="a.html" align="bottom" />;
+}
+
+export function svgAttributesTakeTheirValidValues() {
+  <g pointer-events="auto" />;
+  <text dominant-baseline="text-before-edge" />;
+  <text dominant-baseline="text-after-edge" />;
+  <animate begin={0} dur={1} end={1} />;
+  // @ts-expect-error: not a valid value
+  <g pointer-events="on" />;
 }
 
 export function svgPresentationAttributesTakeInherit() {

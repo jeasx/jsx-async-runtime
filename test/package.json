@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc && tsc -p src/jsx-dev/tsconfig.json",
+    "build": "tsc && tsc -p src/jsx-classic/tsconfig.json && tsc -p src/jsx-dev/tsconfig.json",
     "test": "node --test \"dist/**/*.test.js\"",
-    "dev": "npm run build && (tsc --watch & tsc -p src/jsx-dev/tsconfig.json --watch & node --test --watch \"dist/**/*.test.js\" & wait)",
-    "clean": "tsc --build --clean && tsc --build --clean src/jsx-dev/tsconfig.json"
+    "dev": "npm run build && (tsc --watch & tsc -p src/jsx-classic/tsconfig.json --watch & tsc -p src/jsx-dev/tsconfig.json --watch & node --test --watch \"dist/**/*.test.js\" & wait)",
+    "clean": "tsc --build --clean && tsc --build --clean src/jsx-classic/tsconfig.json && tsc --build --clean src/jsx-dev/tsconfig.json"
   },
   "dependencies": {
     "jsx-async-runtime": "file:.."

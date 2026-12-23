@@ -19,12 +19,16 @@ TypeScript accepts more valid markup:
 
 - `crossorigin`, `sandbox`, `alt` and `preload` without a value, e.g. `<iframe src="/preview" sandbox />`. `crossorigin` and `sandbox` also take a condition, e.g. `crossorigin={isRemote}`.
 - `"inherit"` for SVG attributes with fixed values, e.g. `fill-rule`. Also `overflow="clip"`, and `"smooth"`, `"crisp-edges"` and `"pixelated"` for `image-rendering`.
+- `<Fragment>` with children or a `key`, e.g. `<Fragment key={id}>…</Fragment>`.
+- `undefined` as an attribute value with `exactOptionalPropertyTypes`, e.g. `<div id={maybeId} />`.
+- More valid values: `pointer-events="auto"`, `"text-before-edge"` and `"text-after-edge"` for `dominant-baseline`, numbers for `begin`, and the deprecated `<br clear="all">` and `align` values of `<caption>`, `<img>` and `<iframe>`, e.g. `<img align="middle">`.
 
 TypeScript reports mistakes it missed before, so you may see new errors:
 
 - Functions as handlers of newer events (e.g. `onpointerdown`) and of all events on SVG tags. They render nothing, so write a string: `onclick="save()"`.
 - Booleans in `aria-*` attributes on SVG tags. Write a string: `aria-hidden="true"`.
 - Wrong children of components, with `"jsx": "preserve"` and the classic runtime.
+- `blocking="script"` and `blocking="style"`. HTML only defines `blocking="render"`.
 
 ## 4.0.1 - 2026-12-22
 

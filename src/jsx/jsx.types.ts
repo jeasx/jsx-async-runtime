@@ -65,7 +65,7 @@ declare global {
     // Attributes allowed on every element and component. `key` is accepted
     // (e.g. when mapping lists), but never rendered as an attribute.
     interface IntrinsicAttributes {
-      key?: string | number | bigint | null;
+      key?: string | number | bigint | null | undefined;
     }
 
     // Names the prop that holds the children. TypeScript only reads it with `"jsx": "preserve"`
@@ -571,7 +571,7 @@ declare global {
       baseProfile?: number | string;
       /** @deprecated */
       bbox?: string;
-      begin?: string;
+      begin?: number | string;
       bias?: number | string;
       by?: number | string;
       calcMode?: "discrete" | "linear" | "paced" | "spline";
@@ -627,6 +627,8 @@ declare global {
         | "mathematical"
         | "hanging"
         | "text-top"
+        | "text-before-edge"
+        | "text-after-edge"
         | "inherit";
       dur?: number | "media" | "indefinite" | (string & {});
       dx?: number | string;
@@ -775,6 +777,7 @@ declare global {
       /** @deprecated */
       pitch?: number | string;
       "pointer-events"?:
+        | "auto"
         | "bounding-box"
         | "visiblePainted"
         | "visibleFill"
@@ -938,8 +941,9 @@ declare global {
       zoomAndPan?: "disable" | "magnify";
     }
 
-    // Every attribute also accepts `null`, which renders nothing like `undefined`.
-    type NullableAttributes<T> = T extends object ? { [K in keyof T]: T[K] | null } : T;
+    // Every attribute also accepts `null` and `undefined`, which render nothing. `undefined` is
+    // spelled out for projects with `exactOptionalPropertyTypes`.
+    type NullableAttributes<T> = T extends object ? { [K in keyof T]: T[K] | null | undefined } : T;
     type NullableElements = {
       [E in keyof IntrinsicElementAttributes]: NullableAttributes<IntrinsicElementAttributes[E]>;
     };
@@ -1057,7 +1061,7 @@ declare global {
       } & HTMLAttributes;
       br: {
         /** @deprecated */
-        clear?: "none" | "left" | "right" | "both";
+        clear?: "none" | "left" | "right" | "all" | "both";
       } & HTMLAttributes;
       button: {
         disabled?: "" | "disabled" | boolean;
@@ -1081,7 +1085,7 @@ declare global {
       } & HTMLAttributes;
       caption: {
         /** @deprecated */
-        align?: "left" | "center" | "right" | "justify";
+        align?: "left" | "center" | "right" | "justify" | "top" | "bottom";
       } & HTMLAttributes;
       /** @deprecated */
       center: HTMLAttributes;
@@ -1259,7 +1263,7 @@ declare global {
         srcdoc?: string;
         width?: number | string;
         /** @deprecated */
-        align?: "left" | "center" | "right";
+        align?: "left" | "center" | "right" | "top" | "middle" | "bottom";
         /** @deprecated */
         frameborder?: number | string;
         /** @deprecated */
@@ -1289,7 +1293,7 @@ declare global {
         width?: number | string;
         usemap?: string;
         /** @deprecated */
-        align?: "left" | "center" | "right" | "bottom" | "top";
+        align?: "left" | "center" | "right" | "top" | "middle" | "bottom";
         /** @deprecated */
         border?: number | string;
         /** @deprecated */
@@ -1379,7 +1383,7 @@ declare global {
       } & HTMLAttributes;
       link: {
         as?: string;
-        blocking?: "render" | "script" | "style";
+        blocking?: "render";
         crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         disabled?: "" | "disabled" | boolean;
         fetchpriority?: "high" | "low" | "auto";
@@ -1556,7 +1560,7 @@ declare global {
       script: {
         async?: "" | "async" | boolean;
         attributionsrc?: string;
-        blocking?: "render" | "script" | "style";
+        blocking?: "render";
         crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         defer?: "" | "defer" | boolean;
         fetchpriority?: "high" | "low" | "auto";
@@ -1600,7 +1604,7 @@ declare global {
       strike: HTMLAttributes;
       strong: HTMLAttributes;
       style: {
-        blocking?: "render" | "script" | "style";
+        blocking?: "render";
         media?: string;
         /** @deprecated */
         type?: string;

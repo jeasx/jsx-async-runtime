@@ -5,6 +5,7 @@
     "moduleResolution": "nodenext",
     "types": ["node"],
     "strict": true,
+    "exactOptionalPropertyTypes": true,
     "rootDir": "src",
     "outDir": "dist",
     "incremental": true,
@@ -13,6 +14,6 @@
     "jsxImportSource": "jsx-async-runtime"
   },
   "include": ["src"],
-  // Compiled for the dev runtime by src/jsx-dev/tsconfig.json.
-  "exclude": ["src/jsx-dev"]
+  // Compiled for the classic and the dev runtime by the tsconfig.json in these folders.
+  "exclude": ["src/jsx-classic", "src/jsx-dev"]
 }

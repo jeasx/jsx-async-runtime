@@ -84,7 +84,7 @@ function createStalledStream(cancel?: () => void) {
     start(controller) {
       controller.enqueue("a");
     },
-    cancel,
+    cancel: () => cancel?.(),
   });
 }
 

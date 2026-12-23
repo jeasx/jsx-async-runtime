@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react",
+    "jsxImportSource": null,
+    "jsxFactory": "createElement",
+    "jsxFragmentFactory": "Fragment",
+    "tsBuildInfoFile": "../../dist/jsx-classic/tsconfig.tsbuildinfo"
+  },
+  "include": ["."],
+  "exclude": []
+}

@@ -68,4 +68,6 @@ export function html(markup: string): JSX.Element {
 
 export const jsxs = jsx;
 
-export const Fragment = "";
+// An empty tag name at runtime. Typed as a component, so TypeScript accepts children and `key`:
+// `<Fragment key={id}>`, and `<>` with the classic runtime.
+export const Fragment = "" as unknown as (props: { children?: unknown }) => JSX.Element;
