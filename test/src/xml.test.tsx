@@ -173,15 +173,3 @@ test("an RSS feed and a sitemap", async () => {
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.com/?a=1&amp;b=2</loc></url></urlset>`,
   );
 });
-
-test("jsxXML in the context is ignored", () =>
-  // The option of 3.2.0 is no longer needed, since the markup is valid in HTML and XML.
-  equalXML(
-    <feed>
-      <entry />
-      <br />
-      <input hidden />
-    </feed>,
-    `<feed><entry></entry><br/><input hidden=""/></feed>`,
-    { jsxXML: true },
-  ));
