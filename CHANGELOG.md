@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Fixes Node crashes caused by promises that reject early, stops more streams when the client disconnects, and makes the JSX types more accurate. The markup doesn't change, so projects without type checks can update as they are. With TypeScript, more valid code type-checks, but you may see new errors. Most of them point to code that already didn't work, e.g. a function as an event handler, which renders nothing. The main exception is sync components that return their `children`: they work, but may need `: JSX.Children` as their return type.
+
 ### Fixes
 
 - Promises that reject early no longer crash Node when another promise resolves to them (e.g. `{loadIds().then((ids) => ids.map(loadItem))}`), after the client disconnected, or with a `this.jsxToString` override.
@@ -17,7 +19,6 @@ Now accepted:
 - `undefined` as an attribute value with `exactOptionalPropertyTypes`.
 - More valid attribute values, e.g. `<iframe sandbox />`, `crossorigin={isRemote}`, `<form method="POST">` and `fill-rule="inherit"`.
 - `Promise<JSX.Children>` in `jsxToString` and `jsxToStream`, e.g. `jsxToString(Page())`.
-- `null` and `undefined` as attribute values of your own elements, when you declare them in `JSX.IntrinsicElementAttributes` instead of `JSX.IntrinsicElements`.
 
 New errors for mistakes that were missed before:
 
@@ -28,7 +29,8 @@ New errors for mistakes that were missed before:
 - Wrong children of components, with `"jsx": "preserve"` and the classic runtime.
 - `blocking="script"` and `blocking="style"`. Only `blocking="render"` is valid.
 - Invalid values of attributes that weren't known before: `command`, `commandfor`, `closedby`, `headingoffset`, `headingreset`, `shadowrootcustomelementregistry`, `autocorrect` on every HTML tag, `media` on `<meta>`, and `role`, `autofocus`, `crossorigin`, `referrerpolicy`, `text-overflow` and `white-space` on SVG tags.
-- Editors now mark `<fencedframe>`, `attributionsrc` and `browsingtopics` as deprecated, and no longer `requiredExtensions` and `baseline-shift`.
+
+Editors now mark `<fencedframe>`, `attributionsrc` and `browsingtopics` as deprecated, and no longer `requiredExtensions` and `baseline-shift`.
 
 ## 4.0.1 - 2026-12-22
 
