@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.0.2 - 2026-12-26
 
 Fixes Node crashes caused by promises that reject early, stops more streams when the client disconnects, and makes the JSX types more accurate. The markup doesn't change, so projects without type checks can update as they are. With TypeScript, more valid code type-checks, but you may see new errors. Most of them point to code that already didn't work, e.g. a function as an event handler, which renders nothing. The main exception is sync components that return their `children`: they work, but may need `: JSX.Children` as their return type.
 
@@ -24,7 +24,7 @@ New errors for mistakes that were missed before:
 
 - Functions as event handlers on SVG tags and for newer events. Write a string: `onclick="save()"`.
 - Booleans in `aria-*` attributes on SVG tags. Write a string: `aria-hidden="true"`.
-- Bytes as children, e.g. a `Buffer` or `response.body`. Decode them first: `response.body.pipeThrough(new TextDecoderStream())`.
+- Bytes as children of components or passed to `createElement`, `jsxToString` and `jsxToStream`, e.g. a `Buffer` or `response.body`. In HTML tags, e.g. `<p>{buffer}</p>`, they still type-check, but fail the render. Decode them first: `response.body.pipeThrough(new TextDecoderStream())`.
 - Sync components annotated with `: JSX.Element` that return `children` typed as `JSX.Children`. Annotate them with `: JSX.Children`.
 - Wrong children of components, with `"jsx": "preserve"` and the classic runtime.
 - `blocking="script"` and `blocking="style"`. Only `blocking="render"` is valid.
