@@ -75,6 +75,7 @@ declare global {
       accesskey?: string;
       anchor?: string;
       autocapitalize?: "off" | "none" | "on" | "sentences" | "words" | "characters";
+      autocorrect?: "" | "on" | "off" | true;
       autofocus?: "" | "autofocus" | boolean;
       class?: string;
       contenteditable?: "" | "true" | "false" | "plaintext-only" | true;
@@ -82,6 +83,8 @@ declare global {
       draggable?: "true" | "false";
       enterkeyhint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send";
       exportparts?: string;
+      headingoffset?: number | string;
+      headingreset?: "" | "headingreset" | boolean;
       hidden?: "" | "hidden" | "until-found" | boolean;
       id?: string;
       inert?: "" | "inert" | boolean;
@@ -560,9 +563,9 @@ declare global {
       attributeName?: string;
       /** @deprecated */
       attributeType?: "CSS" | "XML" | "auto";
+      autofocus?: "" | "autofocus" | boolean;
       azimuth?: number | string;
       baseFrequency?: number | string;
-      /** @deprecated */
       "baseline-shift"?: number | "sub" | "super" | (string & {});
       /** @deprecated */
       baseProfile?: number | string;
@@ -583,6 +586,7 @@ declare global {
       color?: number | "inherit" | (string & {});
       "color-interpolation"?: "auto" | "sRGB" | "linearRGB" | "inherit";
       "color-interpolation-filters"?: "auto" | "sRGB" | "linearRGB" | "inherit";
+      crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
       cursor?:
         | "auto"
         | "crosshair"
@@ -795,17 +799,18 @@ declare global {
       primitiveUnits?: "userSpaceOnUse" | "objectBoundingBox";
       r?: number | string;
       radius?: number | string;
+      referrerpolicy?: ReferrerPolicyAttributes;
       rel?: string;
       refX?: number | string;
       refY?: number | string;
       repeatCount?: number | "indefinite" | (string & {});
       repeatDur?: number | "indefinite" | (string & {});
-      /** @deprecated */
       requiredExtensions?: number | string;
       /** @deprecated */
       requiredFeatures?: number | string;
       restart?: "always" | "whenNotActive" | "never";
       result?: string;
+      role?: GlobalAttributes["role"];
       rotate?: number | "auto" | "auto-reverse" | (string & {});
       rx?: number | "auto" | (string & {});
       ry?: number | "auto" | (string & {});
@@ -854,6 +859,7 @@ declare global {
       targetY?: number | string;
       "text-anchor"?: "start" | "middle" | "end" | "inherit";
       "text-decoration"?: number | string;
+      "text-overflow"?: string;
       "text-rendering"?:
         "auto" | "optimizeSpeed" | "optimizeLegibility" | "geometricPrecision" | "inherit";
       textLength?: number | string;
@@ -900,6 +906,7 @@ declare global {
       "vert-origin-y"?: number | string;
       viewBox?: string;
       visibility?: "visible" | "hidden" | "collapse" | "inherit";
+      "white-space"?: string;
       width?: number | string;
       /** @deprecated */
       widths?: number | string;
@@ -956,13 +963,15 @@ declare global {
       [E in keyof IntrinsicElementAttributes]: NullableAttributes<IntrinsicElementAttributes[E]>;
     };
 
-    // An interface, so projects can add their own elements by declaration merging.
     interface IntrinsicElements extends NullableElements {}
 
+    // An interface, so projects can add their own elements by declaration merging. Add them here
+    // and not to `IntrinsicElements`, so their attributes accept `null` and `undefined` as well.
     interface IntrinsicElementAttributes {
       [key: string]: unknown; // Allow unknown elements
       // HTML
       a: {
+        /** @deprecated */
         attributionsrc?: string;
         download?: string | boolean;
         href?: string;
@@ -1076,6 +1085,15 @@ declare global {
         clear?: "none" | "left" | "right" | "all" | "both";
       } & HTMLAttributes;
       button: {
+        command?:
+          | "toggle-popover"
+          | "show-popover"
+          | "hide-popover"
+          | "close"
+          | "request-close"
+          | "show-modal"
+          | `--${string}`;
+        commandfor?: string;
         disabled?: "" | "disabled" | boolean;
         form?: string;
         formaction?: string;
@@ -1148,6 +1166,7 @@ declare global {
       } & HTMLAttributes;
       dfn: HTMLAttributes;
       dialog: {
+        closedby?: "any" | "closerequest" | "none";
         open?: "" | "open" | boolean;
       } & HTMLAttributes;
       /** @deprecated */
@@ -1165,9 +1184,13 @@ declare global {
         type?: string;
         width?: number | string;
       } & HTMLAttributes;
+      /** @deprecated */
       fencedframe: {
+        /** @deprecated */
         allow?: string;
+        /** @deprecated */
         height?: number | string;
+        /** @deprecated */
         width?: number | string;
       } & HTMLAttributes;
       fieldset: {
@@ -1263,6 +1286,7 @@ declare global {
         allowfullscreen?: "" | "allowfullscreen" | boolean;
         /** @deprecated */
         allowpaymentrequest?: "" | "allowpaymentrequest" | boolean;
+        /** @deprecated */
         browsingtopics?: "" | "browsingtopics" | boolean;
         credentialless?: "" | "credentialless" | boolean;
         csp?: string;
@@ -1289,6 +1313,7 @@ declare global {
       } & HTMLAttributes;
       img: {
         alt?: string | true;
+        /** @deprecated */
         attributionsrc?: string;
         crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
         decoding?: "sync" | "async" | "auto";
@@ -1321,7 +1346,6 @@ declare global {
         accept?: string;
         alt?: string | true;
         autocomplete?: "on" | "off" | (string & {});
-        autocorrect?: "on" | "off";
         capture?: "user" | "environment" | boolean;
         checked?: "" | "checked" | boolean;
         dirname?: string;
@@ -1451,6 +1475,7 @@ declare global {
           | "x-ua-compatible"
           | "refresh"
           | (string & {});
+        media?: string;
         name?:
           | "application-name"
           | "author"
@@ -1571,6 +1596,7 @@ declare global {
       samp: HTMLAttributes;
       script: {
         async?: "" | "async" | boolean;
+        /** @deprecated */
         attributionsrc?: string;
         blocking?: "render";
         crossorigin?: "" | "anonymous" | "use-credentials" | boolean;
@@ -1684,12 +1710,12 @@ declare global {
       template: {
         shadowrootmode?: "open" | "closed";
         shadowrootclonable?: "" | "shadowrootclonable" | boolean;
+        shadowrootcustomelementregistry?: "" | "shadowrootcustomelementregistry" | boolean;
         shadowrootdelegatesfocus?: "" | "shadowrootdelegatesfocus" | boolean;
         shadowrootserializable?: "" | "shadowrootserializable" | boolean;
       } & HTMLAttributes;
       textarea: {
         autocomplete?: "on" | "off" | (string & {});
-        autocorrect?: "on" | "off";
         cols?: number | string;
         dirname?: string;
         disabled?: "" | "disabled" | boolean;

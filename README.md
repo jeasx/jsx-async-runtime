@@ -251,6 +251,18 @@ Attributes use their HTML names (`class`, `for`, `onclick`), not the React names
 
 The table shows how values render at runtime. TypeScript is stricter: known attributes accept only their HTML value types, e.g. `href` and `title` accept strings, so convert other values first, e.g. `href={String(url)}`. Unknown attributes like `data-*` accept any value.
 
+Unknown elements accept any attributes. To type-check your own, e.g. a custom element, declare them:
+
+```ts
+declare global {
+  namespace JSX {
+    interface IntrinsicElementAttributes {
+      "x-badge": { size?: "s" | "m" } & HTMLAttributes;
+    }
+  }
+}
+```
+
 Some attributes need the words `"true"` or `"false"`, so write them as strings, e.g. `aria-hidden="true"`, `aria-expanded={isOpen ? "true" : "false"}` or `draggable="true"`. A boolean doesn't work there, unlike in React: `aria-hidden={true}` renders `aria-hidden=""`, which browsers treat as not set, and `aria-expanded={false}` renders nothing. TypeScript reports booleans for these attributes.
 
 `class` and `style` are plain string attributes, like in HTML. Objects and arrays follow the rules above, so `class={{ active: true }}` renders JSON, not `class="active"`. To build class names from conditions, use a library like [clsx](https://github.com/lukeed/clsx), e.g. `class={clsx("btn", { active: isActive })}`. Write styles as strings, e.g. ``style={`--columns: ${n}; gap: 1rem`}``. `key` is accepted (e.g. when mapping lists), but never rendered as an attribute.

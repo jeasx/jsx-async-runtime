@@ -15,7 +15,7 @@ import { renderElement } from "./render-element.js";
  */
 export function jsxToString(
   this: any,
-  jsxElement: JSX.Element | PromiseLike<JSX.Element>,
+  jsxElement: JSX.Children | PromiseLike<JSX.Children>,
 ): string | Promise<string> {
   try {
     const context = this ?? {};

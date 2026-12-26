@@ -1,6 +1,15 @@
-import { createElement, Fragment, html, isJsxNode, jsxToString } from "jsx-async-runtime";
+import { createElement, Fragment, html, isJsxNode, jsxToStream, jsxToString } from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
+
+declare global {
+  namespace JSX {
+    // A project's own element, see ownElementsAreTypeChecked().
+    interface IntrinsicElementAttributes {
+      "x-badge": { size?: "s" | "m" } & HTMLAttributes;
+    }
+  }
+}
 
 // Checks the TypeScript claims of the README. The functions below are only compiled, never
 // called: the test build fails when an `@ts-expect-error` line type-checks, e.g. when a type
@@ -118,6 +127,30 @@ export function paramValueTakesNumbers() {
   <param name="width" value={1200} />;
 }
 
+export function newerAttributesTakeTheirHtmlValues() {
+  <button commandfor="menu" command="show-modal" />;
+  <button commandfor="menu" command="--spin" />;
+  <dialog closedby="any" />;
+  <main headingoffset={1} headingreset />;
+  <p contenteditable autocorrect="off" />;
+  <input autocorrect="off" />;
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000" />;
+  <template shadowrootmode="open" shadowrootcustomelementregistry />;
+  // @ts-expect-error: custom commands start with `--`
+  <button commandfor="menu" command="spin" />;
+  // @ts-expect-error: not a valid value
+  <dialog closedby="click" />;
+  // @ts-expect-error: leaves `autocorrect` out instead of turning it off, which `"off"` does
+  <input autocorrect={false} />;
+}
+
+export function ownElementsAreTypeChecked(text: string | undefined) {
+  <x-badge size="s" class={text} title={null} />;
+  <x-badge size={null} />;
+  // @ts-expect-error: not a valid value
+  <x-badge size="l" />;
+}
+
 export function svgAttributesTakeTheirValidValues() {
   <g pointer-events="auto" />;
   <text dominant-baseline="text-before-edge" />;
@@ -125,6 +158,10 @@ export function svgAttributesTakeTheirValidValues() {
   <animate begin={0} dur={1} end={1} />;
   <feColorMatrix type="saturate" values={0} />;
   <text writing-mode="tb" />;
+  <svg role="img" autofocus />;
+  <image href="a.png" crossorigin referrerpolicy="no-referrer" />;
+  // @ts-expect-error: not a valid value
+  <image href="a.png" crossorigin="yes" />;
   // @ts-expect-error: not a valid value
   <g pointer-events="on" />;
 }
@@ -246,6 +283,14 @@ export function componentsReturnChildrenOrPromisesOfThem() {
   createElement(Async, null, "a");
   // @ts-expect-error: a URL isn't a valid child
   <AsyncUrl />;
+}
+
+export function renderersTakeWhatComponentsReturn() {
+  const Page = async (): Promise<JSX.Children> => <p />;
+  jsxToString(Page());
+  jsxToStream(Page());
+  // @ts-expect-error: a URL isn't a valid child
+  jsxToString(new URL("https://example.com/"));
 }
 
 export function awaitingElementsAndChildrenTypeChecks(

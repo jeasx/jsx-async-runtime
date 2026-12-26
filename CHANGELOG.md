@@ -16,6 +16,8 @@ Now accepted:
 - `<Fragment>` with children or a `key`.
 - `undefined` as an attribute value with `exactOptionalPropertyTypes`.
 - More valid attribute values, e.g. `<iframe sandbox />`, `crossorigin={isRemote}`, `<form method="POST">` and `fill-rule="inherit"`.
+- `Promise<JSX.Children>` in `jsxToString` and `jsxToStream`, e.g. `jsxToString(Page())`.
+- `null` and `undefined` as attribute values of your own elements, when you declare them in `JSX.IntrinsicElementAttributes` instead of `JSX.IntrinsicElements`.
 
 New errors for mistakes that were missed before:
 
@@ -25,6 +27,8 @@ New errors for mistakes that were missed before:
 - Sync components annotated with `: JSX.Element` that return `children` typed as `JSX.Children`. Annotate them with `: JSX.Children`.
 - Wrong children of components, with `"jsx": "preserve"` and the classic runtime.
 - `blocking="script"` and `blocking="style"`. Only `blocking="render"` is valid.
+- Invalid values of attributes that weren't known before: `command`, `commandfor`, `closedby`, `headingoffset`, `headingreset`, `shadowrootcustomelementregistry`, `autocorrect` on every HTML tag, `media` on `<meta>`, and `role`, `autofocus`, `crossorigin`, `referrerpolicy`, `text-overflow` and `white-space` on SVG tags.
+- Editors now mark `<fencedframe>`, `attributionsrc` and `browsingtopics` as deprecated, and no longer `requiredExtensions` and `baseline-shift`.
 
 ## 4.0.1 - 2026-12-22
 

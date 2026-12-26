@@ -42,7 +42,7 @@ const isValidTagName = createNameValidator(/^[a-zA-Z][^\s"'<>/=&\x00-\x1f\x7f-\x
  */
 export function renderElement(
   this: any,
-  jsxElement: JSX.Element | PromiseLike<JSX.Element>,
+  jsxElement: JSX.Children | PromiseLike<JSX.Children>,
   writer: Writer,
 ): void | Promise<void> {
   switch (typeof jsxElement) {

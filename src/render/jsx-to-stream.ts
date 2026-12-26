@@ -15,7 +15,7 @@ import { renderElement } from "./render-element.js";
  */
 export function jsxToStream(
   this: any,
-  jsxElement: JSX.Element | PromiseLike<JSX.Element>,
+  jsxElement: JSX.Children | PromiseLike<JSX.Children>,
 ): ReadableStream<string> {
   const context = this ?? {};
 
