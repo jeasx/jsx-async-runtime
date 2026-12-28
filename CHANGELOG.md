@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Most pages render about 7–17% faster. The markup doesn't change.
+
+### Changes
+
+- The markup of tag and attribute names (e.g. `<div`, `</div>` and ` class="`) is cached instead of built again for every element. Pages that consist mostly of `html()` markup render about as fast as before.
+
 ## 4.0.2 - 2026-12-26
 
 Fixes Node crashes caused by promises that reject early, stops more streams when the client disconnects, and makes the JSX types more accurate. The markup doesn't change, so projects without type checks can update as they are. With TypeScript, more valid code type-checks, but you may see new errors. Most of them point to code that already didn't work, e.g. a function as an event handler, which renders nothing. The main exception is sync components that return their `children`: they work, but may need `: JSX.Children` as their return type.

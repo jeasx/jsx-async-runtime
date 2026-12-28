@@ -104,6 +104,11 @@ test("invalid attribute names are skipped", () => {
   return equal(<img {...props} />, `<img id="ok"/>`);
 });
 
+test("a key in spread props isn't rendered", () => {
+  const props: any = { key: "1", id: "ok" };
+  return equal(<div {...props} />, `<div id="ok"></div>`);
+});
+
 test("names render and are checked after the name cache is full", async () => {
   // Valid names are cached, at most 1,024 names of up to 128 characters each.
   const many = Object.fromEntries(Array.from({ length: 1100 }, (_, i) => [`data-n${i}`, i]));

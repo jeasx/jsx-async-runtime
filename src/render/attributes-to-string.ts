@@ -1,5 +1,5 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
-import { createNameValidator } from "../utils/create-name-validator.js";
+import { createNameCache } from "../utils/create-name-cache.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
 import { escapeHTML } from "./escape-entities.js";
@@ -16,33 +16,39 @@ export function attributesToString(props: Record<string, unknown>): string {
     // `Object.prototype.hasOwnProperty.call()` keeps V8's fast path for `for...in` loops (also
     // in the other modules). `Object.hasOwn()` loses it, and so does a module-level constant
     // once a bundler like esbuild turns it into a `var` (about 13% slower in the benchmark).
-    if (!Object.prototype.hasOwnProperty.call(props, key) || !isAttribute(key)) {
+    // `children` and `key` are props, but never attributes.
+    if (!Object.prototype.hasOwnProperty.call(props, key) || key === "children" || key === "key") {
       continue;
     }
-    result += attributeToString(key, props[key]);
+    const start = getAttributeStart(key);
+    if (start === undefined) {
+      continue;
+    }
+    const value = attributeValueToString(key, props[key]);
+    if (value !== undefined) {
+      result += start + value + '"';
+    }
   }
   return result;
 }
 
 // An attribute name must not be empty and
 // must not contain characters that break the name.
-const isValidAttributeName = createNameValidator(/^[^\s"'<>/=&\x00-\x1f\x7f-\x9f]+$/);
+const getAttributeStart = createNameCache(
+  /^[^\s"'<>/=&\x00-\x1f\x7f-\x9f]+$/,
+  (key) => ` ${key}="`,
+);
 
-// Props that are never rendered as attributes: children, key and invalid names.
-function isAttribute(key: string): boolean {
-  return key !== "children" && key !== "key" && isValidAttributeName(key);
-}
-
-// Returns the attribute with a leading space, or an empty string if it renders nothing.
-function attributeToString(key: string, value: unknown): string {
+// Returns the escaped value of an attribute, or `undefined` if the attribute renders nothing.
+function attributeValueToString(key: string, value: unknown): string | undefined {
   if (typeof value === "string") {
-    return ` ${key}="${escapeHTML(value)}"`;
+    return escapeHTML(value);
   }
   if (value === true) {
-    return ` ${key}=""`;
+    return "";
   }
   if (rendersNothing(value)) {
-    return "";
+    return undefined;
   }
   if (isPromise(value)) {
     // The promise is never awaited. Its rejection was handled when the element was created,
@@ -56,7 +62,7 @@ function attributeToString(key: string, value: unknown): string {
       const json = JSON.stringify(value);
       // A `toJSON()` that returns `undefined` (or a function) gives no JSON, so render nothing
       // instead of `key="undefined"`.
-      return json === undefined ? "" : ` ${key}="${escapeHTML(json)}"`;
+      return json === undefined ? undefined : escapeHTML(json);
     }
   }
   // Like children, only objects with their own string form (e.g. `Date`, `URL`) render it.
@@ -65,7 +71,7 @@ function attributeToString(key: string, value: unknown): string {
   // Others (e.g. a `Map`, a `Set` or a class instance without `toString`) render nothing
   // instead of `[object Map]`.
   const text = toText(value);
-  return text === undefined ? "" : ` ${key}="${escapeHTML(text)}"`;
+  return text === undefined ? undefined : escapeHTML(text);
 }
 
 /**

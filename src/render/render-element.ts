@@ -1,6 +1,6 @@
 import { isJsxNode } from "../jsx/is-jsx-node.js";
 import type { ElementProps } from "../jsx/jsx.types.js";
-import { createNameValidator } from "../utils/create-name-validator.js";
+import { createNameCache } from "../utils/create-name-cache.js";
 import { handleRejection } from "../utils/handle-rejection.js";
 import { isPromise } from "../utils/is-promise.js";
 import { toText } from "../utils/to-text.js";
@@ -33,7 +33,11 @@ const VOID_TAGS = new Set([
 
 // A tag must start with an ASCII letter and must not contain characters
 // that end the tag name or break the markup.
-const isValidTagName = createNameValidator(/^[a-zA-Z][^\s"'<>/=&\x00-\x1f\x7f-\x9f]*$/);
+const getTagMarkup = createNameCache(/^[a-zA-Z][^\s"'<>/=&\x00-\x1f\x7f-\x9f]*$/, (tag) => ({
+  start: `<${tag}`,
+  close: `</${tag}>`,
+  isVoid: VOID_TAGS.has(tag),
+}));
 
 /**
  * Renders a JSX element into the writer.
@@ -152,23 +156,23 @@ function renderTagElement(
   if (tag === "") {
     return renderChildren.call(this, children, writer);
   }
-  if (!isValidTagName(tag)) {
+  const markup = getTagMarkup(tag);
+  if (markup === undefined) {
     return;
   }
-  const start = `<${tag}${attributesToString(props)}`;
-  if (!children.length && VOID_TAGS.has(tag)) {
+  const start = markup.start + attributesToString(props);
+  if (!children.length && markup.isVoid) {
     writer.buffer += `${start}/>`;
     return;
   }
   writer.buffer += `${start}>`;
-  const closeTag = `</${tag}>`;
   const pending = renderChildren.call(this, children, writer);
   if (isPromise(pending)) {
     return pending.then(() => {
-      writer.buffer += closeTag;
+      writer.buffer += markup.close;
     });
   }
-  writer.buffer += closeTag;
+  writer.buffer += markup.close;
 }
 
 /**
