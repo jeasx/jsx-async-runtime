@@ -1,4 +1,11 @@
-import { createElement, Fragment, html, isJsxNode, jsxToStream, jsxToString } from "jsx-async-runtime";
+import {
+  createElement,
+  Fragment,
+  html,
+  isJsxNode,
+  jsxToStream,
+  jsxToString,
+} from "jsx-async-runtime";
 import { strict as assert } from "node:assert";
 import test from "node:test";
 
