@@ -1,12 +1,8 @@
 # Changelog
 
-## Unreleased
+## 4.0.3 - 2026-12-29
 
-Most pages render about 15% faster than with 4.0.2. The markup doesn't change. Compared to 3.2.1, the benchmark cases render about 30% faster on average.
-
-### Changes
-
-- The markup of tag and attribute names (e.g. `<div`, `</div>` and ` class="`) is cached instead of built again for every element. Pages that consist mostly of `html()` markup render about as fast as before.
+Most pages render about 15% faster than in the previous version. Tag and attribute name markup (e.g. `<div`, `</div>` and ` class="`) is now cached instead of being rebuilt for every element. Pages consisting mostly of `html()` markup render about as fast as before.
 
 ## 4.0.2 - 2026-12-26
 
