@@ -19,7 +19,18 @@ Please have a look at the [CHANGELOG](./CHANGELOG.md) before upgrading your proj
 
 - [Installation](#installation)
 - [Async components](#async-components)
+  - [Iterables and streams](#iterables-and-streams)
+  - [Objects as children](#objects-as-children)
+  - [The `children` prop](#the-children-prop)
+  - [Loading data in parallel](#loading-data-in-parallel)
+  - [Promises that reject early](#promises-that-reject-early)
+  - [Results and errors](#results-and-errors)
+  - [Nesting limit](#nesting-limit)
 - [Escaping HTML](#escaping-html)
+  - [Scripts and event handlers](#scripts-and-event-handlers)
+  - [Building markup as a string](#building-markup-as-a-string)
+  - [Untrusted attributes, tags and objects](#untrusted-attributes-tags-and-objects)
+  - [URLs and styles](#urls-and-styles)
 - [Attributes](#attributes)
 - [The `this` context](#the-this-context)
 - [Streaming](#streaming)
@@ -96,6 +107,8 @@ console.log(await jsxToString(<Todos />));
 
 Promises passed as children are awaited as well, e.g. `<div>{loadGreeting()}</div>`. The output order always matches the order in your JSX. Attribute values aren't awaited: a promise as an attribute value fails the render with a `TypeError`, so await it in the component first, e.g. `<img src={await loadImageUrl()} />`.
 
+### Iterables and streams
+
 Besides arrays, any other iterable can be used as children, e.g. a `Set`, a generator or `users.values().map((user) => <li>{user.name}</li>)`. Components may return them as well. Generators and other iterators are read when they are rendered and can be read only once, so render each one only once. All their items are read before the first one renders, like `Array.from()` does, so a long generator is held in memory and an endless one never ends. To stream a long list as it goes, use an async generator instead.
 
 Async iterables can be used the same way, e.g. an async generator or a `ReadableStream`. Their items are rendered in order as they arrive, and `jsxToStream` sends the markup so far while waiting for each item. An async generator component lets you render rows straight from a paginated API or a database cursor:
@@ -112,13 +125,24 @@ async function* Users() {
 </ul>;
 ```
 
-If rendering fails or the stream reader cancels, the source is stopped like a `for await` loop does on `break`: an async generator runs its `finally` block and can close the cursor, and a `ReadableStream` is cancelled. A cancel takes effect once the promise or item that rendering waits for arrives, so give calls that may never settle a timeout, e.g. `fetch(url, { signal: AbortSignal.timeout(5000) })`. A stream child that rendering never got to (e.g. a `fetch()` body after an earlier component threw) is left as it is and keeps its connection until it is garbage-collected, so start such requests inside the component that renders them where you can. Pass a Node.js stream (e.g. from `fs.createReadStream(path)`) as `Readable.toWeb(stream).pipeThrough(new TextDecoderStream())`: a Node.js stream that fails (e.g. a missing file) before anything listens for its errors crashes Node. Don't set an encoding on it (e.g. `fs.createReadStream(path, "utf8")`): `Readable.toWeb()` crashes Node when a string arrives while nothing reads the stream, e.g. while an earlier async component is still loading. In TypeScript, import `TextDecoderStream` from `node:stream/web` for this, since the DOM types of the global one don't match. An async iterable can be read only once, so render each one only once.
+If rendering fails or the stream reader cancels, the source is stopped like a `for await` loop does on `break`: an async generator runs its `finally` block and can close the cursor, and a `ReadableStream` is cancelled.
+
+Keep in mind:
+
+- **Cancelling:** A cancel takes effect once the promise or item that rendering waits for arrives, so give calls that may never settle a timeout, e.g. `fetch(url, { signal: AbortSignal.timeout(5000) })`.
+- **Unread streams:** A stream child that rendering never got to (e.g. a `fetch()` body after an earlier component threw) is left as it is and keeps its connection until it is garbage-collected, so start such requests inside the component that renders them where you can.
+- **Node.js streams:** Pass a Node.js stream (e.g. from `fs.createReadStream(path)`) as `Readable.toWeb(stream).pipeThrough(new TextDecoderStream())`: a Node.js stream that fails (e.g. a missing file) before anything listens for its errors crashes Node. Don't set an encoding on it (e.g. `fs.createReadStream(path, "utf8")`): `Readable.toWeb()` crashes Node when a string arrives while nothing reads the stream, e.g. while an earlier async component is still loading. In TypeScript, import `TextDecoderStream` from `node:stream/web` for this, since the DOM types of the global one don't match.
+- **Reading once:** An async iterable can be read only once, so render each one only once.
 
 Bytes (a `Uint8Array` or `Buffer`) can't be rendered as children or as items of a stream child and fail the render with a `TypeError`. Decode them first, e.g. `await readFile(path, "utf8")`, `await response.text()` or, for a stream, `response.body.pipeThrough(new TextDecoderStream())`.
+
+### Objects as children
 
 Objects with their own `toString` method, e.g. a `Date`, `URL`, `Error` or an instance of your own class, render their string form, escaped like any other string: `<p>{new URL("https://example.com")}</p>` renders `<p>https://example.com/</p>`. Plain objects (e.g. parsed JSON) and class instances without their own `toString` render nothing instead of `[object Object]`. Iterables render their items instead, even when they have their own `toString`, so convert them first if you want their string form: a `URLSearchParams` renders `a1b2`, while `{String(params)}` renders `a=1&amp;b=2`. In TypeScript, `createElement` and typed component children don't accept such objects, so convert them first, e.g. `createElement("p", null, String(url))`. Children of HTML and SVG tags in JSX aren't type-checked, since tags accept unknown attributes.
 
 Objects from another realm (e.g. created with `node:vm`, in an iframe or in a Jest test environment) aren't supported and may render differently, e.g. a plain object as `[object Object]`. Convert them to strings or local objects first.
+
+### The `children` prop
 
 A component receives its children as written, like in React and as TypeScript types them: a single child as is (e.g. a string or an element), several children as an array, and no `children` prop without children. So a single function child works as a render prop:
 
@@ -130,6 +154,8 @@ async function Loader({ children }) {
 
 <Loader>{(data) => <p>{data.title}</p>}</Loader>;
 ```
+
+### Loading data in parallel
 
 Async components run one after another: a component is only called once everything before it has finished rendering. Two sibling components that each wait one second take two seconds in total. To load data in parallel, start the work first and pass the promises down, either as children or as props:
 
@@ -157,9 +183,30 @@ async function UserCard({ user }) {
 }
 ```
 
-Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. This covers a promise passed as a child or prop, promises in an array (e.g. `users={[loadUser(1), loadUser(2)]}` or `{ids.map(loadItem)}`, also in arrays nested up to 3 levels deep, e.g. `[a, [b, [p]]]`; several children already count as one level, so next to a sibling only 2 are left, e.g. `<p><Header />{[a, [p]]}</p>`), and promises that are values of an object prop (e.g. `data={{ user: loadUser(), posts: loadPosts() }}`). The same goes for what these promises resolve to, e.g. `{loadIds().then((ids) => ids.map(loadItem))}`. Promises nested deeper aren't looked for, so passing large data stays cheap: not in nested objects (e.g. `data={{ profile: { user } }}`), objects inside arrays (e.g. `users={[{ avatar }]}`), arrays nested deeper, arrays inside objects, `Set`s, `Map`s or iterators. Pass such promises as their own prop or in an array instead: if one of them rejects before rendering gets to it, Node crashes with an unhandled rejection.
+### Promises that reject early
 
-An array is searched for promises again for every element it is passed to. If many elements need the same large array, wrap it in an object, e.g. `data={{ rows }}`, since arrays inside objects aren't searched. A lazy promise, which normally starts only when it is awaited (e.g. a postgres.js query), starts as soon as it is passed as a child or prop, even if it is never rendered. To run it only when needed, pass a function that creates it, e.g. ``loadPosts={() => sql`SELECT * FROM posts`}``.
+Starting promises early is safe: if one rejects before rendering gets to it, the error is reported when the promise is rendered or awaited, like any other component error, instead of crashing Node as an unhandled rejection. This works for promises in the following places:
+
+| Where the promise is        | Example                                        | Covered                                                              |
+| --------------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
+| child or prop               | `<UserCard user={loadUser()} />`               | yes                                                                  |
+| array                       | `{ids.map(loadItem)}`                          | yes, also in arrays nested up to 3 levels deep, e.g. `[a, [b, [p]]]` |
+| value of an object prop     | `data={{ user: loadUser() }}`                  | yes                                                                  |
+| result of a covered promise | `{loadIds().then((ids) => ids.map(loadItem))}` | yes, by the same rules                                               |
+| nested object               | `data={{ profile: { user } }}`                 | no                                                                   |
+| object inside an array      | `users={[{ avatar }]}`                         | no                                                                   |
+| array inside an object      | `data={{ posts: [p] }}`                        | no                                                                   |
+| `Set`, `Map` or iterator    | `{new Set([p])}`                               | no                                                                   |
+
+Several children already count as one array level, so next to a sibling only 2 are left, e.g. `<p><Header />{[a, [p]]}</p>`.
+
+Promises in other places aren't looked for, so passing large data stays cheap. Pass such promises as their own prop or in an array instead: if one of them rejects before rendering gets to it, Node crashes with an unhandled rejection.
+
+An array is searched for promises again for every element it is passed to. If many elements need the same large array, wrap it in an object, e.g. `data={{ rows }}`, since arrays inside objects aren't searched.
+
+A lazy promise, which normally starts only when it is awaited (e.g. a postgres.js query), starts as soon as it is passed as a child or prop, even if it is never rendered. To run it only when needed, pass a function that creates it, e.g. ``loadPosts={() => sql`SELECT * FROM posts`}``.
+
+### Results and errors
 
 `jsxToString` returns a plain `string` as long as rendering never had to wait, and a `Promise<string>` as soon as it waits for anything: an async component, a promise child or an async iterable. Using `await` works in both cases.
 
@@ -175,6 +222,8 @@ try {
 
 Without `await` (e.g. `jsxToString(...).catch(...)`), check for a string first: a successful sync render returns a string, which has no `.catch()`.
 
+### Nesting limit
+
 Elements can't be nested without limit: at roughly 1,000 levels, the render fails with a `RangeError` ("Maximum call stack size exceeded"), and with a `this.jsxToString` override it can even crash Node. Real pages don't come close, but limit the depth of nested data from users before rendering it, e.g. reply chains in a comment thread or nested arrays in a JSON request body rendered as `{body.tags}`, where a few kilobytes are enough.
 
 ## Escaping HTML
@@ -189,7 +238,11 @@ import { html } from "jsx-async-runtime";
 
 Only markup created by `html()` is rendered raw. Plain objects like `{ html: "..." }` render nothing, so data parsed from JSON (e.g. a request body like `{"text": {"html": "<script>..."}}`) can't inject markup when passed as a child.
 
-This also applies to `<script>` and `<style>`: their text content is escaped like any other text, so `<script>{"if (a < b) {}"}</script>` renders `if (a &lt; b) {}`, which breaks the code. Wrap inline scripts and styles in `html()`:
+Escaping can't be turned off for the whole page, so a `<p>{comment}</p>` can't render unescaped by accident.
+
+### Scripts and event handlers
+
+The text content of `<script>` and `<style>` is escaped like any other text, so `<script>{"if (a < b) {}"}</script>` renders `if (a &lt; b) {}`, which breaks the code. Wrap inline scripts and styles in `html()`:
 
 ```jsx
 <script>{html(`if (a < b) { console.log("ok"); }`)}</script>
@@ -202,6 +255,16 @@ Never put untrusted input into an inline script, with or without `html()`. Escap
 <script>{html(`const data = ${JSON.stringify(data).replaceAll("<", "\\u003c")};`)}</script>
 ```
 
+Event handlers are code as well, and escaping doesn't protect them: the browser decodes the value before running it, so ``onclick={`remove('${name}')`}`` with `"'+alert(1)+'"` runs the `alert`. Never build a handler from untrusted input. Pass the value in a `data-*` attribute instead and read it in the handler:
+
+```jsx
+<button data-name={name} onclick="remove(this.dataset.name)">
+  Remove
+</button>
+```
+
+### Building markup as a string
+
 When you build markup as a string yourself, escape untrusted values in it with `escapeEntities`:
 
 ```jsx
@@ -212,7 +275,7 @@ import { escapeEntities, html } from "jsx-async-runtime";
 
 `html()` accepts only strings, anything else renders nothing. To include trusted markup from a stream, e.g. a `fetch()` body from your own backend, read it first: `html(await response.text())`.
 
-Escaping can't be turned off for the whole page, so a `<p>{comment}</p>` can't render unescaped by accident.
+### Untrusted attributes, tags and objects
 
 Attribute values are always escaped. Tag and attribute names containing whitespace, quotes, `<`, `>`, `/`, `=`, `&` or control characters are skipped, as are tag names that don't start with an ASCII letter. A skipped tag is left out together with its children. This way, a name from untrusted input can't break out of the tag and inject markup.
 
@@ -229,15 +292,9 @@ createElement(Heading, null, text);
 
 Only elements created by JSX or `createElement` are rendered. Objects that merely look like elements, e.g. `{ "tag": "script", ... }` parsed from a request body, render nothing, so user data passed as a child can't inject tags. To build elements in code, use `createElement`.
 
+### URLs and styles
+
 Escaping doesn't check what a value means. URLs are not validated, so `href={userInput}` can still contain a `javascript:` link. Check URLs from untrusted sources yourself (e.g. allow only `http:` and `https:`).
-
-Event handlers are code as well, and escaping doesn't protect them: the browser decodes the value before running it, so ``onclick={`remove('${name}')`}`` with `"'+alert(1)+'"` runs the `alert`. Never build a handler from untrusted input. Pass the value in a `data-*` attribute instead and read it in the handler:
-
-```jsx
-<button data-name={name} onclick="remove(this.dataset.name)">
-  Remove
-</button>
-```
 
 Styles aren't checked either. Style values are escaped for HTML, but not checked as CSS, so ``style={`color: ${userInput}`}`` with `"red; background: url(https://evil.example)"` adds a second property. Don't put untrusted input into styles, or allow only known values (e.g. a list of colors).
 
@@ -296,7 +353,30 @@ function Greeting() {
 }
 ```
 
-Components using `this` must be regular `function`s, not arrow functions. Create a new context object for each render (e.g. per request), so data doesn't leak between them. Without `.call()`, e.g. `jsxToString(<App />)`, each render gets a new empty context. Don't call it as a method of a shared object, though: with `const views = { jsxToString }`, `views.jsxToString(<App />)` uses `views` as the context of every render, so one request can show the data of another. The same goes for `jsxToStream`. Call `views.jsxToString.call({}, <App />)` instead. With `import * as runtime`, `runtime.jsxToString(<App />)` uses the module namespace as its context, which components can't write to, so import the functions by name or pass a context with `.call({}, …)`.
+Components using `this` must be regular `function`s, not arrow functions.
+
+In TypeScript, declare the type of `this` as the first parameter. It exists only in types, so JSX and the component's props aren't affected:
+
+```tsx
+type Context = { user: User };
+
+function App(this: Context, { user }: { user: User }) {
+  this.user = user;
+  return <Layout />;
+}
+
+function Greeting(this: Context) {
+  return <p>Hello {this.user.name}</p>;
+}
+
+const html = await jsxToString.call({}, <App user={user} />);
+```
+
+Without it, using `this` in a component is an error in projects with `strict`. TypeScript doesn't check that the context you pass to `.call()` matches the type, so declare properties as optional if they may be missing.
+
+Create a new context object for each render (e.g. per request), so data doesn't leak between them. Without `.call()`, e.g. `jsxToString(<App />)`, each render gets a new empty context. Don't call it as a method of a shared object, though: with `const views = { jsxToString }`, `views.jsxToString(<App />)` uses `views` as the context of every render, so one request can show the data of another. The same goes for `jsxToStream`. Call `views.jsxToString.call({}, <App />)` instead.
+
+With `import * as runtime`, `runtime.jsxToString(<App />)` uses the module namespace as its context, which components can't write to, so import the functions by name or pass a context with `.call({}, …)`.
 
 ## Streaming
 
@@ -341,7 +421,7 @@ Things to keep in mind:
 
 ## Customizing rendering
 
-Set `this.jsxToString` to intercept the rendering of every nested element. The override receives everything that is about to be rendered: elements (`{ tag, props }`), but also children as written, like strings, numbers, (nested) arrays, `null` or `false`. A promise is awaited before it reaches the override, so an override doesn't have to handle one. Arrays are passed as written, so their items can still be promises: pass an array on to `jsxToString.call(this, array)`, which calls the override again for each item, resolved. Check for elements with `isJsxNode` before reading `tag` or `props`; in TypeScript, it also narrows the type, so `jsxElement.tag` type-checks. It returns a string of markup, which is rendered as is, or a promise of one. Anything else it returns is rendered like a child: an element (e.g. a replacement) as markup, a number as text, and `null`, `undefined` and `false` as nothing. Raw markup from `html()` arrives as one element with the markup string in `jsxElement.html`. Call the original `jsxToString` to fall back to the default rendering:
+Set `this.jsxToString` to intercept the rendering of every nested element. Call the original `jsxToString` to fall back to the default rendering:
 
 ```jsx
 import { isJsxNode, jsxToString } from "jsx-async-runtime";
@@ -357,6 +437,16 @@ const context = {
 
 const html = await jsxToString.call(context, <App />);
 ```
+
+The override receives everything that is about to be rendered:
+
+- **Elements:** `{ tag, props }`. Check for them with `isJsxNode` before reading `tag` or `props`; in TypeScript, it also narrows the type, so `jsxElement.tag` type-checks.
+- **Raw markup:** `html()` markup arrives as one element with the markup string in `jsxElement.html`.
+- **Other children as written:** strings, numbers, (nested) arrays, `null` or `false`. The items of an array can still be promises: pass an array on to `jsxToString.call(this, array)`, which calls the override again for each item, resolved.
+
+A promise is awaited before it reaches the override, so an override doesn't have to handle one.
+
+An override returns a string of markup, which is rendered as is, or a promise of one. Anything else it returns is rendered like a child: an element (e.g. a replacement) as markup, a number as text, and `null`, `undefined` and `false` as nothing.
 
 Write the override as a method or a regular `function`, like above. An arrow function takes `this` from the surrounding code, where it is often `undefined`. Then `jsxToString.call(this, jsxElement)` loses the context without an error: nested elements render without the override (e.g. scripts are no longer dropped) and without your data. In an arrow function, pass the context by name instead, e.g. `jsxToString.call(context, jsxElement)`.
 
