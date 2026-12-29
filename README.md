@@ -175,7 +175,7 @@ try {
 
 Without `await` (e.g. `jsxToString(...).catch(...)`), check for a string first: a successful sync render returns a string, which has no `.catch()`.
 
-Elements can't be nested without limit: at roughly 1,000 levels, the render fails with a `RangeError` ("Maximum call stack size exceeded"), and with a `this.jsxToString` override it can even crash Node. Real pages don't come close, but limit the depth of nested data from users before rendering it, e.g. reply chains in a comment thread.
+Elements can't be nested without limit: at roughly 1,000 levels, the render fails with a `RangeError` ("Maximum call stack size exceeded"), and with a `this.jsxToString` override it can even crash Node. Real pages don't come close, but limit the depth of nested data from users before rendering it, e.g. reply chains in a comment thread or nested arrays in a JSON request body rendered as `{body.tags}`, where a few kilobytes are enough.
 
 ## Escaping HTML
 
@@ -196,7 +196,7 @@ This also applies to `<script>` and `<style>`: their text content is escaped lik
 <style>{html(`a > span { color: red; }`)}</style>
 ```
 
-Never put untrusted input into an inline script this way. To pass data to a script, use JSON with `<` escaped, so a value containing `</script>` can't end the script early:
+Never put untrusted input into an inline script, with or without `html()`. Escaping doesn't help there, since code can do without the escaped characters: ``<script>{`const id = ${id};`}</script>`` with `"1;alert(1)"` runs the `alert`. To pass data to a script, use JSON with `<` escaped, so a value containing `</script>` can't end the script early:
 
 ```jsx
 <script>{html(`const data = ${JSON.stringify(data).replaceAll("<", "\\u003c")};`)}</script>
@@ -231,7 +231,15 @@ Only elements created by JSX or `createElement` are rendered. Objects that merel
 
 Escaping doesn't check what a value means. URLs are not validated, so `href={userInput}` can still contain a `javascript:` link. Check URLs from untrusted sources yourself (e.g. allow only `http:` and `https:`).
 
-The same goes for styles. Style values are escaped for HTML, but not checked as CSS, so ``style={`color: ${userInput}`}`` with `"red; background: url(https://evil.example)"` adds a second property. Don't put untrusted input into styles, or allow only known values (e.g. a list of colors).
+Event handlers are code as well, and escaping doesn't protect them: the browser decodes the value before running it, so ``onclick={`remove('${name}')`}`` with `"'+alert(1)+'"` runs the `alert`. Never build a handler from untrusted input. Pass the value in a `data-*` attribute instead and read it in the handler:
+
+```jsx
+<button data-name={name} onclick="remove(this.dataset.name)">
+  Remove
+</button>
+```
+
+Styles aren't checked either. Style values are escaped for HTML, but not checked as CSS, so ``style={`color: ${userInput}`}`` with `"red; background: url(https://evil.example)"` adds a second property. Don't put untrusted input into styles, or allow only known values (e.g. a list of colors).
 
 ## Attributes
 
@@ -288,7 +296,7 @@ function Greeting() {
 }
 ```
 
-Components using `this` must be regular `function`s, not arrow functions. Create a new context object for each render (e.g. per request), so data doesn't leak between them. Without `.call()`, e.g. `jsxToString(<App />)`, each render gets a new empty context. With `import * as runtime`, `runtime.jsxToString(<App />)` uses the module namespace as its context, which components can't write to, so import the functions by name or pass a context with `.call({}, …)`.
+Components using `this` must be regular `function`s, not arrow functions. Create a new context object for each render (e.g. per request), so data doesn't leak between them. Without `.call()`, e.g. `jsxToString(<App />)`, each render gets a new empty context. Don't call it as a method of a shared object, though: with `const views = { jsxToString }`, `views.jsxToString(<App />)` uses `views` as the context of every render, so one request can show the data of another. The same goes for `jsxToStream`. Call `views.jsxToString.call({}, <App />)` instead. With `import * as runtime`, `runtime.jsxToString(<App />)` uses the module namespace as its context, which components can't write to, so import the functions by name or pass a context with `.call({}, …)`.
 
 ## Streaming
 
