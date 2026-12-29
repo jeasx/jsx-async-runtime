@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Most pages render about 7–17% faster. The markup doesn't change.
+Most pages render about 15% faster than with 4.0.2. The markup doesn't change. Compared to 3.2.1, the benchmark cases render about 30% faster on average.
 
 ### Changes
 
